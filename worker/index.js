@@ -54,7 +54,7 @@ export class Cidade extends DurableObject {
     if (this.ctx.getWebSockets().length >= MAX_JOGADORES) return new Response("Cidade lotada", { status: 503 });
     const [cliente, servidor] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(servidor);
-    servidor.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), pronto: false, ultChat: 0 });
+    servidor.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), pronto: false, ultChat: 0, visto: Date.now() });
     return new Response(null, { status: 101, webSocket: cliente });
   }
 
@@ -71,18 +71,27 @@ export class Cidade extends DurableObject {
     if (typeof bruto !== "string" || bruto.length > 4000) return;
     let m; try { m = JSON.parse(bruto); } catch { return; }
     const a = ws.deserializeAttachment() || {};
+    a.visto = Date.now();
 
     if (m.t === "ola") {
+      a.uid = texto(m.uid, 40);
+      /* mesmo jogador entrou de novo (recarregou ou abriu outra aba): derruba a conexão antiga */
+      if (a.uid) for (const o of this.ctx.getWebSockets()) {
+        if (o === ws) continue;
+        const oa = o.deserializeAttachment();
+        if (oa && oa.uid === a.uid) { try { o.send(JSON.stringify({ t: "duplicado" })); } catch {} this.sair(o, 4000); }
+      }
       Object.assign(a, limparPerfil(m), limparPos(m), { pronto: true });
       ws.serializeAttachment(a);
       const outros = this.ctx.getWebSockets().filter(o => o !== ws).map(o => o.deserializeAttachment()).filter(o => o && o.pronto)
-        .map(({ ultChat, pronto, ...pub }) => pub);
+        .map(({ ultChat, pronto, uid, visto, ...pub }) => pub);
       ws.send(JSON.stringify({ t: "bemvindo", id: a.id, jogadores: outros }));
-      const { ultChat, pronto, ...pub } = a;
+      const { ultChat, pronto, uid, visto, ...pub } = a;
       this.enviarTodos({ t: "entrou", j: pub }, ws);
       return;
     }
     if (!a.pronto) return;
+    if (m.t === "ping") { ws.serializeAttachment(a); return; }
 
     if (m.t === "mov") {
       Object.assign(a, limparPos(m)); ws.serializeAttachment(a);
@@ -101,11 +110,12 @@ export class Cidade extends DurableObject {
 
   async webSocketClose(ws) { this.sair(ws); }
   async webSocketError(ws) { this.sair(ws); }
-  sair(ws) {
+  sair(ws, codigo = 1000) {
     const a = ws.deserializeAttachment();
     if (a && a.pronto) { a.pronto = false; ws.serializeAttachment(a); this.enviarTodos({ t: "saiu", id: a.id }, ws); }
-    try { ws.close(1000, "tchau"); } catch {}
+    try { ws.close(codigo, "tchau"); } catch {}
   }
+
 }
 
 export default {

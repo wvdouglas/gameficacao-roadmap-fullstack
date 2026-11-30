@@ -15,7 +15,10 @@ function enderecoWS(){
 }
 
 const jogadores = new Map();
-let ws = null, meuId = null, conectado = false, espera = 2000, ultimoMov = "", ultimoPerfil = "";
+let ws = null, meuId = null, conectado = false, espera = 2000, ultimoMov = "", ultimoPerfil = "", duplicado = false;
+/* ID fixo deste navegador: o servidor usa para não deixar o mesmo jogador entrar duas vezes */
+let MEU_UID = ls.get(CHAVE + "-uid");
+if(!MEU_UID){ MEU_UID = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)); ls.set(CHAVE + "-uid", MEU_UID); }
 
 function perfil(){
   const st = LOBBY_API.estado(), eq = {};
@@ -30,15 +33,21 @@ const enviar = m => { if(ws && ws.readyState === 1) ws.send(JSON.stringify(m)); 
 
 function status(){
   const el = $("onlineStatus"); if(!el) return;
-  el.textContent = conectado ? `🟢 Online · ${jogadores.size+1} caçador${jogadores.size ? "es" : ""} conectado${jogadores.size ? "s" : ""}` : (enderecoWS() ? "🟡 Conectando à cidade…" : "⚪ Modo solo (sem servidor)");
+  el.textContent = duplicado ? "🟠 Aberto em outra aba" : conectado ? `🟢 Online · ${jogadores.size+1} caçador${jogadores.size ? "es" : ""} conectado${jogadores.size ? "s" : ""}` : (enderecoWS() ? "🟡 Conectando à cidade…" : "⚪ Modo solo (sem servidor)");
 }
 
 function conectar(){
   const url = enderecoWS(); status(); if(!url) return;
+  if(ws && ws.readyState <= 1){ try{ ws.onclose = null; ws.close(); }catch(e){} }
   try{ ws = new WebSocket(url); }catch(e){ return reconectar(); }
-  ws.onopen = ()=>{ espera = 2000; enviar({t:"ola", ...perfil(), ...posicao()}); };
+  ws.onopen = ()=>{ espera = 2000; enviar({t:"ola", uid: MEU_UID, ...perfil(), ...posicao()}); };
   ws.onmessage = ev=>{
     let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+    if(m.t === "duplicado"){
+      duplicado = true; conectado = false; jogadores.clear();
+      log(null, "Você entrou na cidade em outra aba ou janela. Esta aba ficou desconectada.");
+      status(); return;
+    }
     if(m.t === "bemvindo"){
       meuId = m.id; conectado = true; jogadores.clear();
       m.jogadores.forEach(j=>jogadores.set(j.id, {...j, tx:j.x, ty:j.y, passo:0}));
@@ -59,9 +68,12 @@ function conectar(){
     }
     status();
   };
-  ws.onclose = ()=>{ conectado = false; jogadores.clear(); status(); reconectar(); };
+  ws.onclose = ()=>{ conectado = false; jogadores.clear(); status(); if(!duplicado) reconectar(); };
   ws.onerror = ()=>{ try{ ws.close(); }catch(e){} };
 }
+/* mantém a conexão aberta (não derruba ninguém por ficar parado) e sai limpo ao fechar/recarregar */
+setInterval(()=>{ if(conectado) enviar({t:"ping"}); }, 20000);
+window.addEventListener("pagehide", ()=>{ if(ws){ try{ ws.onclose = null; ws.close(1000); }catch(e){} } });
 function reconectar(){ setTimeout(conectar, espera); espera = Math.min(30000, espera*1.7); }
 
 /* envia posição (10x/s, só se mudou) e perfil (quando mudar) */

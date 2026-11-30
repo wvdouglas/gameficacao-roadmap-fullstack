@@ -138,7 +138,7 @@ document.getElementById("btZerar").onclick = ()=>{
 document.getElementById("btExport").onclick = ()=>{
   const a=document.createElement("a");
   const extras = {};
-  ["-nome","-equip","-vistos","-diarias","-pen","-seed","-inicio","-tema","-visual","-compras","-dropcache","-cafe"].forEach(s=>{ const v = ls.get(CHAVE+s); if(v!=null) extras[s]=v; });
+  ["-nome","-equip","-vistos","-diarias","-pen","-seed","-inicio","-tema","-visual","-compras","-dropcache","-cafe","-desafios","-musica"].forEach(s=>{ const v = ls.get(CHAVE+s); if(v!=null) extras[s]=v; });
   a.href=URL.createObjectURL(new Blob([JSON.stringify({versao:2, estado, extras},null,1)],{type:"application/json"}));
   a.download="progresso-roadmap-2027.json"; a.click();
 };
