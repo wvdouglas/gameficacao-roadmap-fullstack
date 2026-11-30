@@ -60,11 +60,12 @@ function minimapa(){
   const c = $("hudMinimapa").getContext("2d"), s = 240/cid.CW;
   c.setTransform(1,0,0,1,0,0);
   c.fillStyle = "#2f5e3a"; c.fillRect(0,0,240,144);
-  c.fillStyle = "#6b6276"; c.fillRect(0, 132*s, 240, 24*s); c.fillRect(228*s, 0, 24*s, 144);
-  c.fillStyle = "#7a7088"; c.beginPath(); c.arc(cid.FONTE.x*s, cid.FONTE.y*s, 40*s, 0, Math.PI*2); c.fill();
+  c.fillStyle = "#6b6276"; (cid.RUAS||[]).forEach(([x,y,w,h])=>c.fillRect(x*s, y*s, Math.max(1,w*s), Math.max(1,h*s)));
+  c.fillStyle = "#7a7088"; c.beginPath(); c.arc(cid.FONTE.x*s, cid.FONTE.y*s, 46*s, 0, Math.PI*2); c.fill();
   c.fillStyle = "#3d9be9"; c.beginPath(); c.arc(cid.FONTE.x*s, cid.FONTE.y*s, 8*s, 0, Math.PI*2); c.fill();
   cid.PREDIOS.forEach(p=>{ c.fillStyle = p.telhado; c.fillRect(p.x*s, p.y*s, p.w*s, p.h*s); });
   c.fillStyle = "#2fa8ff"; c.fillRect(cid.PORTAL.x*s, cid.PORTAL.y*s, cid.PORTAL.w*s, cid.PORTAL.h*s);
+  if(cid.cam){ c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1; c.strokeRect(cid.cam.x*s+.5, cid.cam.y*s+.5, cid.VW*s, cid.VH*s); }
   const ponto = (x, y, cor, r) => { c.fillStyle = cor; c.beginPath(); c.arc(x*s, y*s, r, 0, Math.PI*2); c.fill(); };
   cid.NPCS.forEach(n=>ponto(n.x, n.y, "#e5e7eb", 2.2));
   if(window.ONLINE && ONLINE.posicoes) ONLINE.posicoes().forEach(p=>ponto(p.x, p.y, "#4ade80", 2.8));

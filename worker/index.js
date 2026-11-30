@@ -42,7 +42,7 @@ function limparPerfil(m) {
 }
 function limparPos(m) {
   return {
-    x: num(m.x, 0, 480), y: num(m.y, 0, 288),
+    x: num(m.x, 0, 960), y: num(m.y, 0, 576),
     dir: ["baixo", "cima", "esq", "dir"].includes(m.dir) ? m.dir : "baixo",
     andando: !!m.andando, sentado: !!m.sentado,
   };
