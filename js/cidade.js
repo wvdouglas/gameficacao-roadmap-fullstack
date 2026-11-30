@@ -34,18 +34,18 @@ const NPC_LISTA = Object.values(MORADORES);
 /* ---------- prédios (porta embaixo, no centro) ---------- */
 const PREDIOS = [
   {id:"casa",     nome:"Sua casa",              acao:"Entrar no quarto",        tema:"casa",      x:40,  y:72,  w:74,  h:60, telhado:"#7c3aed", parede:"#e8dcc8"},
-  {id:"kaito",    nome:"Dojo do Código",        acao:"Bater na porta",          tema:"dojo",      x:168, y:78,  w:76,  h:56, telhado:"#b91c1c", parede:"#f3e9d2"},
-  {id:"luna",     nome:"Torre do TypeScript",   acao:"Bater na porta",          tema:"torre",     x:300, y:34,  w:56,  h:102,telhado:"#3730a3", parede:"#c7d2fe"},
+  {id:"kaito",    nome:"Dojo do Código",        acao:"Entrar",          tema:"dojo",      x:168, y:78,  w:76,  h:56, telhado:"#b91c1c", parede:"#f3e9d2"},
+  {id:"luna",     nome:"Torre do TypeScript",   acao:"Entrar",          tema:"torre",     x:300, y:34,  w:56,  h:102,telhado:"#3730a3", parede:"#c7d2fe"},
   {id:"guilda",   nome:"Guilda dos Caçadores",  acao:"Ver o ranking",           tema:"guilda",    x:540, y:24,  w:150, h:108,telhado:"#1e3a8a", parede:"#d8d4e6"},
   {id:"biblio",   nome:"Biblioteca",            acao:"Trilha completa",         tema:"biblio",    x:762, y:60,  w:104, h:74, telhado:"#065f46", parede:"#e7e2d3"},
-  {id:"ronin",    nome:"Forja do Back-end",     acao:"Bater na porta",          tema:"forja",     x:56,  y:200, w:82,  h:62, telhado:"#57534e", parede:"#d6c7b0"},
-  {id:"neon",     nome:"Arcade Neon",           acao:"Bater na porta",          tema:"arcade",    x:180, y:198, w:80,  h:64, telhado:"#111827", parede:"#1f2937"},
+  {id:"ronin",    nome:"Forja do Back-end",     acao:"Entrar",          tema:"forja",     x:56,  y:200, w:82,  h:62, telhado:"#57534e", parede:"#d6c7b0"},
+  {id:"neon",     nome:"Arcade Neon",           acao:"Entrar",          tema:"arcade",    x:180, y:198, w:80,  h:64, telhado:"#111827", parede:"#1f2937"},
   {id:"cafe",     nome:"Café Byte",             acao:"Tomar um café",           tema:"cafe",      x:330, y:204, w:68,  h:58, telhado:"#78350f", parede:"#f1e3cf"},
-  {id:"mika",     nome:"Estufa Spring",         acao:"Bater na porta",          tema:"estufa",    x:596, y:200, w:88,  h:62, telhado:"#4d7c0f", parede:"#ecfccb"},
-  {id:"theo",     nome:"Relojoaria Async",      acao:"Bater na porta",          tema:"relogio",   x:770, y:198, w:74,  h:64, telhado:"#92400e", parede:"#fde7c7"},
-  {id:"emporio",  nome:"Empório do Gorim",      acao:"Comprar (🪙)",            tema:"emporio",   x:60,  y:344, w:118, h:80, telhado:"#9a3412", parede:"#f5e1c0"},
-  {id:"ravena",   nome:"Ninho da Ravena",       acao:"Bater na porta",          tema:"ninho",     x:250, y:362, w:70,  h:62, telhado:"#1e1b2e", parede:"#4b4563"},
-  {id:"santuario",nome:"Santuário da Sábia",    acao:"Desafios de código 💻",   tema:"santuario", x:560, y:316, w:92,  h:108,telhado:"#3b0764", parede:"#2a2140"}
+  {id:"mika",     nome:"Estufa Spring",         acao:"Entrar",          tema:"estufa",    x:596, y:200, w:88,  h:62, telhado:"#4d7c0f", parede:"#ecfccb"},
+  {id:"theo",     nome:"Relojoaria Async",      acao:"Entrar",          tema:"relogio",   x:770, y:198, w:74,  h:64, telhado:"#92400e", parede:"#fde7c7"},
+  {id:"emporio",  nome:"Empório do Gorim",      acao:"Entrar na loja",           tema:"emporio",   x:60,  y:344, w:118, h:80, telhado:"#9a3412", parede:"#f5e1c0"},
+  {id:"ravena",   nome:"Ninho da Ravena",       acao:"Entrar",          tema:"ninho",     x:250, y:362, w:70,  h:62, telhado:"#1e1b2e", parede:"#4b4563"},
+  {id:"santuario",nome:"Santuário da Sábia",    acao:"Entrar no santuário",     tema:"santuario", x:560, y:316, w:92,  h:108,telhado:"#3b0764", parede:"#2a2140"}
 ];
 PREDIOS.forEach(p=>{ p.porta = {x:p.x+p.w/2-6, y:p.y+p.h-14, w:12, h:14}; p.alt = p.tema==="torre"||p.tema==="santuario" ? 34 : p.tema==="guilda" ? 30 : 20; });
 const PORTAL = {id:"portal", nome:"Portal da Masmorra", acao:"Sprint de 30 dias", x:924, y:262, w:28, h:52};
@@ -79,7 +79,7 @@ const teclas = new Set();
 let alvo = null, acaoPend = null, ultimo = performance.now();
 const CAFE_KEY = CHAVE + "-cafe";
 const ev = tipo => window.dispatchEvent(new CustomEvent("missao", {detail:{tipo}}));
-window.CIDADE_API = {eu, NPCS:[], PREDIOS, PORTAL, FONTE, CW:W, CH:H, RUAS, cam, VW, VH};
+window.CIDADE_API = {eu, NPCS:[], PREDIOS, PORTAL, FONTE, CW:W, CH:H, RUAS, cam, VW, VH, MORADORES};
 
 const solidos = () => [
   ...PREDIOS.map(p=>({x:p.x, y:p.y, w:p.w, h:p.h-2})),
@@ -161,6 +161,7 @@ function interagir(a){
   const p = a.ref;
   if(p.id==="casa") irPara("quarto");
   else if(p.id==="guilda"){ ranking(); ev("guilda"); }
+  else if((p.id==="emporio" || p.id==="santuario" || MORADORES[p.id]) && window.INTERIOR) INTERIOR.entrar(p.id);
   else if(p.id==="emporio") LOBBY_API.abrirLoja();
   else if(p.id==="santuario"){ if(window.MISSOES_JOGO) MISSOES_JOGO.abrirLista(); }
   else if(p.id==="biblio"){ ev("biblioteca"); abrirAba("trilha"); scrollTo({top:0}); }
@@ -170,6 +171,7 @@ function interagir(a){
   }
   else if(MORADORES[p.id]) bater(p);
 }
+window.CIDADE_API.bater = bater;
 function levantar(){ if(!eu.sentado) return; eu.y = eu.sentado[1] + 9; eu.sentado = null; }
 
 /* ---------- entrada ---------- */

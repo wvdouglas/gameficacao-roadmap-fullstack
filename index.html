@@ -40,6 +40,7 @@
       <h4 id="tituloCena">[ Sistema ] Quarto do Caçador</h4>
       <div class="cenas"><button data-cena="quarto" class="on">🏠 Quarto</button><button data-cena="cidade">🏘️ Cidade</button></div>
       <div class="tela-jogo">
+      <canvas id="interior" hidden aria-label="Interior da casa. WASD ou setas para andar, E para conversar ou sair."></canvas>
       <canvas id="cidade" hidden aria-label="Cidade dos caçadores em pixel art. WASD ou setas para andar, E para interagir."></canvas>
       <canvas id="lobby" aria-label="Quarto do caçador em pixel art. Use WASD ou as setas para andar e E para interagir."></canvas>
       <div id="chatBox" class="chat" hidden>
@@ -54,7 +55,7 @@
       </div>
       <div class="lobby-leg">
         <span>🌀 Portal → Sprint</span><span>📚 Estante → Trilha</span><span>💻 Computador → Status</span>
-        <span>📜 Quadro → Missões</span><span>🧰 Baú → Inventário</span><span>🪟 Janela → Chuva</span><span>🚪 Porta → Cidade</span><span>🪑 Banco → Sentar</span><span>☕ Café Byte → Café</span><span>⛲ Fonte → Sorte</span><span>🔮 Santuário da Sábia → Desafios de código</span><span>🪙 Empório do Gorim → Loja</span><span>🏠 Casas temáticas → Bata na porta</span>
+        <span>📜 Quadro → Missões</span><span>🧰 Baú → Inventário</span><span>🪟 Janela → Chuva</span><span>🚪 Porta → Cidade</span><span>🪑 Banco → Sentar</span><span>☕ Café Byte → Café</span><span>⛲ Fonte → Sorte</span><span>🔮 Santuário da Sábia → Desafios de código</span><span>🪙 Empório do Gorim → Loja</span><span>🏠 Casas temáticas → Entre e converse com o morador</span>
       </div>
     </div>
     <div class="sys-grid">
@@ -192,6 +193,7 @@
 <script src="js/jogo.js"></script>
 <script src="js/lobby.js"></script>
 <script src="js/cidade.js"></script>
+<script src="js/interiores.js"></script>
 <script src="js/online.js"></script>
 <script src="js/desafios-dados.js"></script>
 <script src="js/missoes.js"></script>

@@ -695,7 +695,7 @@ function alternarChuva(){
 }
 
 /* entrada */
-const visivel = () => document.body.dataset.aba === "lobby" && window.CENA !== "cidade";
+const visivel = () => document.body.dataset.aba === "lobby" && (window.CENA || "quarto") === "quarto";
 window.addEventListener("keydown", e=>{
   if(!visivel() || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
