@@ -261,3 +261,37 @@
     .links a{border:0;padding:0 6px 0 0}
     .links a::after{content:" (" attr(href) ")";font-size:11px;color:#555}
   }
+
+/* Cidade e troca de cena */
+#cidade{display:block;width:100%;aspect-ratio:480/288;image-rendering:pixelated;border:1px solid #2fa8ff66;border-radius:4px;background:#3f7d4a;cursor:pointer}
+#cidade[hidden],#lobby[hidden]{display:none}
+.cenas{display:flex;gap:6px;margin-bottom:10px}
+.cenas button{background:#0a1430;color:#d6ecff;border-color:#2fa8ff55}
+.cenas button.on{background:#2fa8ff33;border-color:#2fa8ff;color:#fff}
+
+/* Boas-vindas */
+#boasvindas{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,#0b1634 0%,#02040c 75%);overflow:auto}
+.bv-caixa{max-width:640px;width:100%;text-align:center;color:#d6ecff;background:linear-gradient(180deg,#0b1634,#050915);border:1px solid #2fa8ff;box-shadow:0 0 40px #1e7bff88;border-radius:8px;padding:24px 22px;animation:surge .5s cubic-bezier(.2,1.4,.4,1)}
+.bv-caixa small{letter-spacing:.3em;color:#8fd3ff;font-size:11px}
+.bv-caixa h2{margin:8px 0;font-size:24px;color:#fff;text-shadow:0 0 14px #2fa8ff}
+.bv-caixa p{color:#a9c6e6;font-size:14px;margin:6px 0}
+#bvNome{width:100%;max-width:320px;margin:10px auto 6px;display:block;background:#060b1a;border:1px solid #2fa8ff;border-radius:6px;color:#fff;font:inherit;font-size:20px;font-weight:700;text-align:center;padding:10px}
+#bvNome:focus{outline:none;box-shadow:0 0 14px #2fa8ff88}
+.bv-sub{font-size:12.5px!important;color:#7fa3c7!important}
+.bv-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:8px 0 16px}
+.bv-grade button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;background:#0a1430;border:1px solid #2fa8ff33;color:#d6ecff;font-size:12px}
+.bv-grade button.on{border-color:#facc15;box-shadow:0 0 14px #facc1566}
+.bv-grade canvas{width:72px;height:101px;image-rendering:pixelated}
+.bv-entrar{background:#2fa8ff;color:#04101f;border:0;font-weight:800;font-size:16px;padding:12px 28px;border-radius:6px;letter-spacing:.04em}
+.bv-entrar:disabled{opacity:.4;cursor:not-allowed}
+
+/* Chat da cidade */
+.chat{margin-top:10px;border:1px solid #2fa8ff44;border-radius:6px;background:#060b1acc}
+.chat[hidden]{display:none}
+.chat-topo{font-size:12px;padding:6px 10px;border-bottom:1px solid #2fa8ff22;color:#9fd6ff}
+.chat-log{height:96px;overflow:auto;padding:6px 10px;font-size:13px;line-height:1.5}
+.chat-log b{color:#8fd3ff}
+.chat-log .sis{color:#7fa3c7;font-style:italic;font-size:12px}
+.chat-form{display:flex;gap:6px;padding:6px;border-top:1px solid #2fa8ff22}
+.chat-form input{flex:1;background:#0a1430;border:1px solid #2fa8ff55;border-radius:4px;color:#fff;font:inherit;padding:6px 8px}
+.chat-form button{background:#2fa8ff;color:#04101f;border:0;font-weight:700}

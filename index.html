@@ -37,15 +37,22 @@
   <!-- ===================== ABA 0: LOBBY ===================== -->
   <section class="painel sys" data-painel="lobby">
     <div class="sysj lobby-j">
-      <h4>[ Sistema ] Quarto do Caçador</h4>
+      <h4 id="tituloCena">[ Sistema ] Quarto do Caçador</h4>
+      <div class="cenas"><button data-cena="quarto" class="on">🏠 Quarto</button><button data-cena="cidade">🏘️ Cidade</button></div>
+      <canvas id="cidade" hidden aria-label="Cidade dos caçadores em pixel art. WASD ou setas para andar, E para interagir."></canvas>
       <canvas id="lobby" aria-label="Quarto do caçador em pixel art. Use WASD ou as setas para andar e E para interagir."></canvas>
+      <div id="chatBox" class="chat" hidden>
+        <div class="chat-topo"><span id="onlineStatus">⚪ Modo solo</span></div>
+        <div id="chatLog" class="chat-log" aria-live="polite"></div>
+        <form id="chatForm" class="chat-form"><input id="chatTxt" maxlength="120" placeholder="Digite para conversar com a cidade…" autocomplete="off"><button>Enviar</button></form>
+      </div>
       <div class="lobby-ctrl">
         <span>⌨️ <b>WASD / setas</b> andar · <b>E</b> interagir · 🖱️ clique num objeto para ir até ele</span>
         <button id="btChuva">🌧️ Chuva: off</button>
       </div>
       <div class="lobby-leg">
         <span>🌀 Portal → Sprint</span><span>📚 Estante → Trilha</span><span>💻 Computador → Status</span>
-        <span>📜 Quadro → Missões</span><span>🧰 Baú → Inventário</span><span>🪟 Janela → Chuva</span>
+        <span>📜 Quadro → Missões</span><span>🧰 Baú → Inventário</span><span>🪟 Janela → Chuva</span><span>🚪 Porta → Cidade</span><span>🪑 Banco → Sentar</span><span>☕ Café Byte → Café</span><span>⛲ Fonte → Sorte</span>
       </div>
     </div>
     <div class="sys-grid">
@@ -182,6 +189,9 @@
 <script src="js/app.js"></script>
 <script src="js/jogo.js"></script>
 <script src="js/lobby.js"></script>
+<script src="js/cidade.js"></script>
+<script src="js/online.js"></script>
+<script src="js/boasvindas.js"></script>
 
 
 

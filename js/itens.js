@@ -104,3 +104,17 @@ const PRESETS = [
   {nome:"Andarilho", cabelo:"#57534e", estilo:"capuz",    casaco:"#44403c", roupa:"longo",   camisa:"#a8a29e", calca:"#292524", pele:"#e0b48f", olhos:"#292524"}
 ];
 const PELES = ["#f6d5bd","#f0c6a4","#e0b48f","#d6a47c","#c68863","#8d5a3b","#5c3a24"];
+
+/* ---------- loja do Mercador Gorim (itens exclusivos, comprados com moedas) ---------- */
+/* mesmo formato do LOOT + preço no fim. Estes itens NÃO caem como drop. */
+const LOJA_ITENS = [
+ ["s01","🧣","Cachecol do Mercador","acessorio","raro",{CAR:4,VIT:2},null,"Quentinho e com cheiro de especiarias.",150],
+ ["s02","🎩","Chapéu do Explorador","elmo","raro",{PER:4,INT:2},null,"Para quem desbrava documentações desconhecidas.",180],
+ ["s05","🏷️","Título: Freguês da Loja","titulo","raro",{CAR:6},null,"O mercador sabe seu nome e seu pedido.",250],
+ ["s04","🥾","Botas de Viajante","botas","epico",{AGI:6,VIT:4},null,"Já andaram por todas as fases do roadmap.",380],
+ ["s03","🏮","Lanterna Arcana","arma","epico",{MAG:6,INT:4},"cajado","Ilumina até o código legado mais escuro.",400],
+ ["s06","⚔️","Montante do Mercenário","arma","lendario",{FOR:11,VIT:6},"espada","Uma lâmina enorme, paga com muito suor.",900]
+];
+const BAU_PRECO = 120;   /* Baú Misterioso: item aleatório do LOOT com sorte aumentada */
+/* moedas ganhas: tópico 2 · "+ fundo" 3 · passo de projeto 5 · dia do sprint 20 · semana 30 · livro 40
+   · item de chefe 50 · missão diária cumprida 25 */

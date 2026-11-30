@@ -44,15 +44,66 @@ function raridadeDe(k){
   for(const [n,p] of pesos){ if((r-=p) < 0) return n; }
   return "comum";
 }
+/* o item sorteado fica guardado: itens novos no LOOT não trocam drops antigos */
+let CACHE = lerJSON("-dropcache", {});
 function drops(){
-  const out = [];
+  const out = []; let mudou = false;
   for(const k of Object.keys(estado)){
     if(!XPK[k] || rnd(SEED+k) >= chanceDe(k)) continue;
-    const r = raridadeDe(k), lista = LOOT.filter(l=>l[4]===r);
-    out.push({uid:"d:"+k, id: lista[Math.floor(rnd(SEED+k+"i")*lista.length)][0]});
+    let id = CACHE[k];
+    if(!id){ const r = raridadeDe(k), lista = LOOT.filter(l=>l[4]===r); id = lista[Math.floor(rnd(SEED+k+"i")*lista.length)][0]; CACHE[k] = id; mudou = true; }
+    out.push({uid:"d:"+k, id});
   }
+  if(mudou) gravar("-dropcache", CACHE);
   return out;
 }
+
+/* ---------- moedas e loja ---------- */
+let COMPRAS = lerJSON("-compras", []);
+const moedaDe = k => k.startsWith("s30-") ? 20 : k.startsWith("sem-") ? 30 : k.startsWith("livros-") ? 40 : XPK[k]===20 ? 5 : XPK[k]===15 ? 3 : 2;
+function moedas(j){
+  j = j || calcJogo();
+  let m = 0;
+  for(const k of Object.keys(estado)) if(XPK[k]) m += moedaDe(k);
+  m += j.itens.length * 50;
+  m += Object.keys(j.pd).filter(d=>diariaCompleta(d, j.pd)).length * 25;
+  return m - COMPRAS.reduce((a,c)=>a+c.preco, 0);
+}
+function comprar(id){
+  const saldo = moedas();
+  let itemId, preco;
+  if(id==="bau"){
+    preco = BAU_PRECO; if(saldo < preco) return toast("Mercador", "Moedas insuficientes, caçador.");
+    let r = Math.random()*100, rar = "comum";
+    for(const [n,p] of [["comum",30],["raro",40],["epico",20],["lendario",9],["mitico",1]]){ if((r-=p) < 0){ rar = n; break; } }
+    const lista = LOOT.filter(l=>l[4]===rar); itemId = lista[Math.floor(Math.random()*lista.length)][0];
+  } else {
+    const l = LOJA_ITENS.find(x=>x[0]===id); if(!l) return;
+    preco = l[8]; if(saldo < preco) return toast("Mercador", "Moedas insuficientes, caçador.");
+    if(COMPRAS.some(c=>c.id===id)) return toast("Mercador", "Você já tem esse item.");
+    itemId = id;
+  }
+  COMPRAS.push({id:itemId, ts:Date.now(), preco}); gravar("-compras", COMPRAS);
+  const it = itemDe({uid:"s:"+COMPRAS[COMPRAS.length-1].ts, id:itemId});
+  const ok = document.getElementById("popOk"); if(ok) ok.click();
+  popup(`<small>[ MERCADOR GORIM ] ${id==="bau" ? "BAÚ MISTERIOSO" : "COMPRA FEITA"}</small><span class="ic">${it.ic}</span><h5 style="font-size:22px">${it.nome}</h5>
+    <small style="color:var(--r)">${RARIDADE[it.r]} · ${slotNome(it.slot)}</small><p>${it.desc}<br><br><b style="color:#fff">${statsTxt(it.stats)}</b><br><br>−${preco} 🪙 · Já está no seu baú.</p>`, it.r);
+  renderJogo();
+}
+function abrirLoja(){
+  const saldo = moedas();
+  const linha = (id, ic, nome, r, info, preco, tem) => `<li style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dotted #2fa8ff33;text-align:left">
+    <span style="font-size:24px">${ic}</span><span style="flex:1"><b style="color:${RCOR[r]||"#fff"}">${nome}</b><br><small style="letter-spacing:0;font-size:11.5px;color:#9fb6d6">${info}</small></span>
+    <button data-comprar="${id}" ${tem||saldo<preco?"disabled":""} style="padding:4px 10px;font-size:12px;opacity:${tem||saldo<preco?.45:1}">${tem?"Comprado":preco+" 🪙"}</button></li>`;
+  popup(`<small>[ MERCADOR GORIM ]</small><h5 style="font-size:22px">"Olá, caçador! Dê uma olhada."</h5>
+    <p style="margin:4px 0 8px">Seu saldo: <b style="color:#facc15">${saldo} 🪙</b></p>
+    <ul style="list-style:none;margin:0 0 14px;padding:0;max-height:46vh;overflow:auto">
+      ${linha("bau","🎁","Baú Misterioso","lendario","Um item aleatório, com chance de Lendário e Mítico. Pode comprar quantos quiser.", BAU_PRECO, false)}
+      ${LOJA_ITENS.map(l=>linha(l[0], l[1], l[2], l[4], `${RARIDADE[l[4]]} · ${slotNome(l[3])} · ${statsTxt(l[5])}`, l[8], COMPRAS.some(c=>c.id===l[0]))).join("")}
+    </ul>
+    <p style="font-size:12px;margin:0 0 12px">Ganhe moedas concluindo tópicos, dias do sprint e missões diárias.</p>`, "raro");
+}
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-comprar]"); if(b && !b.disabled) comprar(b.dataset.comprar); });
 
 /* ---------- inventário e equipamento ---------- */
 function itemDe(e){
@@ -60,12 +111,12 @@ function itemDe(e){
     const id = e.uid.slice(2), [ic,nome,r,desc] = ITENS_JOGO[id], [slot,tipo] = BOSS[id]||["reliquia"];
     return {uid:e.uid, ic, nome, r, desc, slot, tipo, stats: slot==="reliquia" ? {} : statsBoss(id,r), origem:"Chefe"};
   }
-  const l = LOOT.find(x=>x[0]===e.id);
-  return {uid:e.uid, ic:l[1], nome:l[2], slot:l[3], r:l[4], stats:l[5], tipo:l[6], desc:l[7], origem:"Drop"};
+  const l = LOOT.find(x=>x[0]===e.id) || LOJA_ITENS.find(x=>x[0]===e.id);
+  return {uid:e.uid, ic:l[1], nome:l[2], slot:l[3], r:l[4], stats:l[5], tipo:l[6], desc:l[7], origem: e.uid.startsWith("s:") ? "Loja" : "Drop"};
 }
 function inventario(j){
   j = j || calcJogo();
-  return [...j.itens.filter(id=>ITENS_JOGO[id]).map(id=>({uid:"b:"+id})), ...j.drops].map(itemDe)
+  return [...j.itens.filter(id=>ITENS_JOGO[id]).map(id=>({uid:"b:"+id})), ...j.drops, ...COMPRAS.map(c=>({uid:"s:"+c.ts, id:c.id}))].map(itemDe)
     .sort((a,b)=>RORDEM[a.r]-RORDEM[b.r] || a.nome.localeCompare(b.nome));
 }
 let EQUIP = lerJSON("-equip", {});
@@ -199,6 +250,7 @@ function renderMissao(j){
     </ul>
     <div class="dq-rodape"><span>🎁 Recompensa: <b>+100 XP</b></span><span>⏳ Restam <b id="dqTempo">${tempoRestante()}</b></span></div>
     <p class="dq-aviso">${diariaCompleta(d, j.pd) ? "✔ Missão de hoje cumprida. Descanse bem, caçador." : "Se a missão não for concluída até 23:59, você será enviado à <b>Zona de Penalidade</b>."}</p>
+    <p style="text-align:center;margin:8px 0 0;font-size:14px">🪙 Moedas: <b style="color:#facc15">${moedas(j)}</b> <span class="mut">· gaste com o Mercador Gorim na cidade</span></p>
     <p class="mut" style="text-align:center;margin:4px 0 0">Missões cumpridas: <b>${cumpridas}</b> · Penalidades cumpridas: <b>${PEN.hist.length}</b></p>`;
   el.innerHTML = h;
 }
@@ -281,86 +333,87 @@ setInterval(()=>{ const t=$("dqTempo"); if(t) t.textContent = tempoRestante(); i
 const PELE = "#f1c8a0", CABELO = "#1b1830";
 function px(c, x, y, w, h, cor){ c.fillStyle = cor; c.fillRect(x, y, w, h); }
 
-/* ---------- herói em pixel art (sprite 20x36, original) ---------- */
-/* K cabelo/contorno · H brilho do cabelo · S pele · s sombra da pele · E olho
-   C casaco · c sombra do casaco · T acabamento (cor da raridade) · W camisa · w sombra da camisa
-   P calça · B botas · G mãos/luvas */
+/* ---------- herói em pixel art (sprite 20x36, original) ----------
+   K cabelo · H brilho do cabelo · h sombra do cabelo · S pele · s sombra da pele
+   E olho · O brilho do olho · M boca · C casaco · c sombra do casaco · L luz do casaco
+   T acabamento (cor da raridade) · W camisa · w sombra da camisa · P calça · p sombra da calça
+   B botas · b sombra das botas · G mãos/luvas */
 const SPR_FRENTE = [
-"......K..KK..K......",
-".....KKK.KKKKK......",
-"....KKKKKKKKKKK.....",
-"...KKHKKKKKHKKKK....",
-"...KKKKHKKKKKKKK....",
-"..KKKKKKKKKKKKKKK...",
-"...KKSKKSSKKSKKK....",
-"...KKSSSSSSSSSSK....",
-"....KSEsSSSEsSKK....",
-"....KSSSSSSSSSK.....",
-".....SSSSsSSSSs.....",
-"......sSSSSSSs......",
-".......sSSSSs.......",
-".....CCCsSSsCCC.....",
-"....CCCTWWWWTCCC....",
-"...CCCCTWWWWTCCCC...",
-"...CCcCTWWWWTCcCC...",
-"...CCcCTWwWWTCcCC...",
-"...CCcCTWWWWTCcCC...",
-"...CcCCTWWwWTCCcC...",
-"...GcCCTWWWWTCCcG...",
-"...GcCCTPPPPTCCcG...",
-"....cCCTPPPPTCCc....",
-"....cCCTPPPPTCCc....",
-"...ccCCTPP.PTCCcc...",
-"...cCCCTPP.PTCCCc...",
-"..ccCCCTPP.PTCCCcc..",
-"..cCCC.TPP.PT.CCCc..",
-"..cCC...PP.PP..CCc..",
-".cC.....PP.PP...Cc..",
+"......K...KK.K......",
+".....KKK.KKKKKK.....",
+"....KKHKKKKHKKKK....",
+"...KKHHKKKKHHKKKK...",
+"...KKKHKKKKKHKKKK...",
+"..KKKKKKKKKKKKKKKK..",
+"..KhKKSKKSSKKSKKhK..",
+"...hKSSSSSSSSSSKh...",
+"...hKSOESSSSOESKh...",
+"....KSEESSSSEESK....",
+"....KsSSSSSSSSsK....",
+".....sSSSSMSSSs.....",
+"......ssSSSSss......",
+"....LCCCsSSsCCCc....",
+"...LLCCTWWWWTCCcc...",
+"..LLCCCTWWWWTCCCcc..",
+"..LCCcCTWWwWTCcCCc..",
+"..LCCcCTWWWWTCcCCc..",
+"..LCCcCTWwWWTCcCCc..",
+"..LCcCCTWWWwTCCcCc..",
+"..GGcCCTWWWWTCCcGG..",
+"..GGcCCTPPPPTCCcGG..",
+"...LcCCTPPPPTCCcc...",
+"...LcCCTPPPPTCCcc...",
+"..LccCCTPP.PTCCccc..",
+"..LcCCCTPP.PTCCCcc..",
+".LccCCCTPP.PTCCCccc.",
+".LcCCC.TPP.PT.CCCcc.",
+".LcCC...PP.PP..CCcc.",
+".cC.....PP.PP...Ccc.",
 "........PP.PP.......",
-"........PP.PP.......",
-"........PP.PP.......",
+"........Pp.Pp.......",
+"........Pp.Pp.......",
 ".......BBB.BBB......",
-".......BBB.BBB......",
-"......BBBB.BBBB....."];
+".......BbB.BbB......",
+"......bBBB.BBBb....."];
 const SPR_LADO = [
 ".......KKK.K........",
-"......KKKKKKK.......",
-".....KKKKKKKKK......",
-"....KKHKKKKKKKK.....",
-"....KKKKKHKKKKKK....",
-"....KKKKKKKKKSKK....",
-".....KKKKKKSSSK.....",
-".....KKKKKSSSSS.....",
-".....KKKKSSSEsS.....",
-"......KKKSSSSSS.....",
-"......KKSSSSSSs.....",
-".......sSSSSSs......",
-"........sSSs........",
-"......CCCsSCC.......",
-".....CCCCTWWC.......",
-".....CCCCTWWCC......",
-"....cCCCCTWWCC......",
-"....cCCCCTWWCC......",
-"....cCCCCTWWCC......",
-"....cCCGCTWWCC......",
-"....cCCGCTPPCC......",
-"....cCCCCTPPCC......",
-"...ccCCCCTPPCc......",
-"...cCCCCCTPPCc......",
-"..ccCCCCCTPPCc......",
-"..cCCCCCCTPPCc......",
-".ccCCCCCC.PPCc......",
-".cCCCCC...PP.c......",
-"cCCC......PP........",
-"cC.......PP.P.......",
+"......KKKKKKKK......",
+".....KKHKKKKKKK.....",
+"....KKHHKKKKKKKK....",
+"....KKKHKKKHKKKKK...",
+"...hKKKKKKKKKKSKK...",
+"...hKKKKKKKSSSSK....",
+"....hKKKKKSSSSSS....",
+"....hKKKKSSSOESS....",
+".....KKKKSSSEESS....",
+".....hKKSSSSSSSs....",
+"......KsSSSSSMs.....",
+".......ssSSSss......",
+"......LCCsSCCc......",
+".....LCCCTWWCc......",
+".....LCCCTWWCCc.....",
+"....LLCCCTWWCCc.....",
+"....LCCCCTWWCCc.....",
+"....LCCCCTWwCCc.....",
+"....LCCGGTWWCCc.....",
+"....LCCGGTPPCCc.....",
+"....LCCCCTPPCCc.....",
+"...LcCCCCTPPCcc.....",
+"...LcCCCCTPPCcc.....",
+"..LccCCCCTPPCcc.....",
+"..LcCCCCCTPPCcc.....",
+".LccCCCCC.PPCcc.....",
+".LcCCCCC..PP.cc.....",
+"LcCCC.....PP........",
+"cCc......PP.P.......",
 ".........PP.P.......",
-".........PP..P......",
-"........PP...P......",
+".........Pp..P......",
+"........Pp...p......",
 "........BBB..BB.....",
-"........BBB..BBB....",
-".......BBBB..BBBB..."];
+"........BbB..BBB....",
+".......bBBB..bBBB..."];
 /* costas: rosto vira cabelo e a camisa vira casaco */
-const SPR_COSTAS = SPR_FRENTE.map((l,i)=> i>=6 && i<=10 ? l.replace(/[SsE]/g,"K") : i>=13 ? l.replace(/[Ww]/g,"C").replace(/T/g,"c") : l);
+const SPR_COSTAS = SPR_FRENTE.map((l,i)=> i>=6 && i<=12 ? l.replace(/[SsEOM]/g,"K") : i>=13 ? l.replace(/[Ww]/g,"C").replace(/T/g,"c") : l);
 
 /* ---------- aparência personalizável ---------- */
 let VISUAL = Object.assign({}, PRESETS[0], lerJSON("-visual", {}));
@@ -383,12 +436,19 @@ function desenharSprite(c, mapa, ox, oy, pal, espelhar, balanco, jaqueta){
   }
 }
 
+/* desenha o herói numa tela auxiliar e cola com contorno escuro (silhueta) */
+const BUF = document.createElement("canvas"); BUF.width = 64; BUF.height = 80;
+const SIL = document.createElement("canvas"); SIL.width = 64; SIL.height = 80;
+const bg = BUF.getContext("2d"), sg = SIL.getContext("2d");
+const BX = 22, BY = 30;   /* onde o canto do sprite fica dentro da tela auxiliar */
+
 function desenharHeroi(c, x, y, dir, quadro, eq, rank, nome, nivel, t, vis){
   const V = vis || VISUAL;
   const cor = s => eq[s] ? RCOR[eq[s].r] : null;
   const andar = quadro ? -1 : 0;
   const ox = Math.round(x-10), oy = Math.round(y-35) + andar;
-  /* aura das sombras (rank A/S ou item mítico) */
+
+  /* aura das sombras (rank A/S ou item mítico) — atrás de tudo */
   if(rank==="S" || rank==="A" || Object.values(eq).some(i=>i.r==="mitico")){
     for(let i=0;i<10;i++){
       const f = (t*0.7 + i/10) % 1;
@@ -399,67 +459,86 @@ function desenharHeroi(c, x, y, dir, quadro, eq, rank, nome, nivel, t, vis){
   }
   c.fillStyle = "rgba(0,0,0,.4)"; c.beginPath(); c.ellipse(x, y, 7, 2, 0, 0, Math.PI*2); c.fill();
 
+  /* ---- monta o sprite na tela auxiliar ---- */
+  bg.setTransform(1,0,0,1,0,0); bg.clearRect(0,0,BUF.width,BUF.height);
+  bg.setTransform(1,0,0,1,BX-ox,BY-oy);
+  const g = bg;
   const lend = eq.armadura && RORDEM[eq.armadura.r] <= 1;
+  const bota = cor("botas") || "#3a3a46";
+  const casaco = lend ? misturar(V.casaco, cor("armadura"), .12) : V.casaco;
   const pal = {
-    K:V.cabelo, H:clarear(V.cabelo,.22), S:V.pele, s:escurecer(V.pele,.14), E: rank==="S" ? "#c084fc" : V.olhos,
-    C: lend ? misturar(V.casaco, cor("armadura"), .12) : V.casaco, c: escurecer(V.casaco,.4),
-    T: cor("armadura") || clarear(V.casaco,.16), W:V.camisa, w:escurecer(V.camisa,.2), P:V.calca,
-    B: cor("botas") || "#3a3a46", G: cor("luvas") || V.pele
+    K:V.cabelo, H:clarear(V.cabelo,.28), h:escurecer(V.cabelo,.32),
+    S:V.pele, s:escurecer(V.pele,.15), M:escurecer(V.pele,.38),
+    E: rank==="S" ? "#a855f7" : V.olhos, O:"#ffffff",
+    C:casaco, c:escurecer(casaco,.42), L:clarear(casaco,.2),
+    T: cor("armadura") || clarear(casaco,.3), W:V.camisa, w:escurecer(V.camisa,.22),
+    P:V.calca, p:escurecer(V.calca,.35), B:bota, b:escurecer(bota,.4), G: cor("luvas") || V.pele
   };
   const balanco = Math.round(Math.sin(t*(quadro!==undefined && nome ? 6 : 2))*0.6);
   const mapa = dir==="cima" ? SPR_COSTAS : (dir==="esq" || dir==="dir") ? SPR_LADO : SPR_FRENTE;
   const lado = dir==="esq" || dir==="dir", esp = dir==="esq";
-  const pm = (x0, y0, w, h, cor) => px(c, esp ? ox + 20 - x0 - w : ox + x0, oy + y0, w, h, cor);
-  /* cabelo/capuz atrás do corpo */
-  if(V.estilo==="longo" && lado) pm(3, 6, 4, 13, V.cabelo);
-  if(V.estilo==="rabo" && lado){ pm(2, 5, 3, 2, V.cabelo); pm(1, 7, 2, 7, V.cabelo); pm(1, 14, 1, 2, pal.H); }
-  desenharSprite(c, mapa, ox, oy, pal, esp, balanco, V.roupa==="jaqueta");
+  const pm = (x0, y0, w, h, cr) => px(g, esp ? ox + 20 - x0 - w : ox + x0, oy + y0, w, h, cr);
+  /* cabelo atrás do corpo */
+  if(V.estilo==="longo" && lado){ pm(3, 6, 4, 13, V.cabelo); pm(3, 6, 1, 11, pal.H); pm(6, 8, 1, 10, pal.h); }
+  if(V.estilo==="rabo" && lado){ pm(2, 5, 3, 2, V.cabelo); pm(1, 7, 2, 7, V.cabelo); pm(1, 8, 1, 5, pal.H); pm(1, 14, 1, 2, pal.h); }
+  desenharSprite(g, mapa, ox, oy, pal, esp, balanco, V.roupa==="jaqueta");
   /* cabelo/capuz na frente */
   if(V.estilo==="longo"){
-    if(dir==="baixo"){ pm(3, 6, 2, 11, V.cabelo); pm(15, 6, 2, 11, V.cabelo); pm(3, 6, 1, 8, pal.H); }
-    if(dir==="cima") pm(4, 6, 12, 12, V.cabelo);
+    if(dir==="baixo"){ pm(2, 6, 2, 12, V.cabelo); pm(16, 6, 2, 12, V.cabelo); pm(2, 7, 1, 9, pal.H); pm(17, 8, 1, 9, pal.h); }
+    if(dir==="cima"){ pm(3, 6, 14, 12, V.cabelo); pm(5, 7, 1, 9, pal.H); pm(12, 7, 1, 9, pal.H); pm(3, 16, 14, 2, pal.h); }
   }
-  if(V.estilo==="rabo"){ if(dir==="cima"){ pm(9, 9, 2, 8, V.cabelo); pm(9, 9, 1, 6, pal.H); } if(dir==="baixo") pm(15, 1, 2, 3, V.cabelo); }
+  if(V.estilo==="rabo"){ if(dir==="cima"){ pm(9, 9, 2, 8, V.cabelo); pm(9, 9, 1, 6, pal.H); } if(dir==="baixo"){ pm(15, 1, 2, 3, V.cabelo); pm(15, 1, 1, 2, pal.H); } }
   if(V.estilo==="capuz" && !eq.elmo){
-    const hc = V.casaco, hs = escurecer(V.casaco,.35);
-    if(dir==="baixo"){ pm(3, 0, 14, 6, hc); pm(3, 6, 2, 9, hc); pm(15, 6, 2, 9, hc); pm(5, 5, 10, 1, hs); }
-    else if(dir==="cima") pm(3, 0, 14, 17, hc);
-    else { pm(4, 0, 12, 6, hc); pm(4, 6, 5, 10, hc); pm(9, 5, 6, 1, hs); }
+    const hc = casaco, hs = escurecer(casaco,.4), hl = clarear(casaco,.18);
+    if(dir==="baixo"){ pm(3, 0, 14, 6, hc); pm(3, 6, 2, 9, hc); pm(15, 6, 2, 9, hc); pm(5, 5, 10, 1, hs); pm(4, 1, 1, 12, hl); }
+    else if(dir==="cima"){ pm(3, 0, 14, 17, hc); pm(9, 2, 1, 13, hs); }
+    else { pm(4, 0, 12, 6, hc); pm(4, 6, 5, 10, hc); pm(9, 5, 6, 1, hs); pm(5, 1, 1, 12, hl); }
   }
-  if(rank==="S" && dir==="baixo"){ c.shadowColor = "#c084fc"; c.shadowBlur = 3; px(c, ox+6, oy+8, 1, 1, "#e9d5ff"); px(c, ox+11, oy+8, 1, 1, "#e9d5ff"); c.shadowBlur = 0; }
-  if(eq.acessorio && dir!=="cima") px(c, ox+(dir==="baixo"?9:10), oy+14, 2, 1, cor("acessorio"));
-
+  if(eq.acessorio && dir!=="cima") px(g, ox+(dir==="baixo"?9:10), oy+14, 2, 1, cor("acessorio"));
   /* elmo */
   if(eq.elmo){
-    const ce = cor("elmo"), n = eq.elmo.nome;
-    if(/Coroa/.test(n)){ px(c, ox+5, oy-1, 10, 2, ce); px(c, ox+5, oy-3, 1, 2, ce); px(c, ox+9, oy-3, 2, 2, ce); px(c, ox+14, oy-3, 1, 2, ce); }
-    else if(/Fones/.test(n)){ px(c, ox+4, oy, 12, 1, ce); px(c, ox+2, oy+6, 2, 4, ce); px(c, ox+16, oy+6, 2, 4, ce); }
-    else if(/Lente/.test(n)){ if(dir==="baixo"){ px(c, ox+5, oy+8, 3, 2, ce); px(c, ox+10, oy+8, 3, 2, ce); px(c, ox+8, oy+8, 2, 1, ce); } }
-    else { px(c, ox+3, oy+1, 14, 4, ce); px(c, ox+2, oy+4, 2, 7, ce); px(c, ox+16, oy+4, 2, 7, ce); px(c, ox+4, oy+4, 12, 1, "rgba(0,0,0,.3)"); }
+    const ce = cor("elmo"), n = eq.elmo.nome || "";
+    if(/Coroa/.test(n)){ px(g, ox+5, oy-1, 10, 2, ce); px(g, ox+5, oy-3, 1, 2, ce); px(g, ox+9, oy-3, 2, 2, ce); px(g, ox+14, oy-3, 1, 2, ce); px(g, ox+9, oy-1, 2, 1, "#fff"); }
+    else if(/Fones/.test(n)){ px(g, ox+4, oy, 12, 1, ce); px(g, ox+2, oy+6, 2, 4, ce); px(g, ox+16, oy+6, 2, 4, ce); }
+    else if(/Lente/.test(n)){ if(dir==="baixo"){ px(g, ox+5, oy+8, 3, 2, ce); px(g, ox+12, oy+8, 3, 2, ce); px(g, ox+8, oy+8, 4, 1, ce); } }
+    else if(/Chapéu/.test(n)){ px(g, ox+2, oy+3, 16, 2, ce); px(g, ox+5, oy-1, 10, 4, ce); px(g, ox+5, oy+2, 10, 1, "#1b1830"); }
+    else { px(g, ox+3, oy+1, 14, 4, ce); px(g, ox+2, oy+4, 2, 7, ce); px(g, ox+16, oy+4, 2, 7, ce); px(g, ox+4, oy+4, 12, 1, "rgba(0,0,0,.3)"); px(g, ox+5, oy+1, 6, 1, "rgba(255,255,255,.35)"); }
   }
-
-  /* arma na mão (brilha nas raridades altas) */
+  /* arma na mão */
+  let brilhoArma = null, mao = null;
   if(eq.arma && dir!=="cima"){
     const cw = cor("arma"), tipo = eq.arma.tipo, brilho = RORDEM[eq.arma.r] <= 2;
     const hx = dir==="esq" ? ox+3 : dir==="dir" ? ox+12 : ox+17, hy = oy + (dir==="baixo" ? 21 : 20);
     const lamina = brilho ? cw : "#dfe6ee";
-    if(brilho){ c.shadowColor = cw; c.shadowBlur = 5; }
-    if(tipo==="espada"){ px(c, hx, hy+1, 1, 13, lamina); px(c, hx+1, hy+2, 1, 10, "rgba(255,255,255,.5)"); px(c, hx-1, hy, 3, 1, "#2a2a3a"); px(c, hx, hy-2, 1, 2, "#5a3d2e"); }
-    else if(tipo==="adaga"){ px(c, hx, hy+1, 1, 7, lamina); px(c, hx-1, hy, 3, 1, "#2a2a3a"); }
-    else if(tipo==="katana"){ px(c, hx, hy+1, 1, 15, lamina); px(c, hx+1, hy+3, 1, 11, "rgba(255,255,255,.35)"); px(c, hx-1, hy, 3, 1, "#151524"); px(c, hx, hy-3, 1, 3, "#7a1f2b"); }
-    else if(tipo==="cajado"){ px(c, hx, hy-12, 1, 26, "#6b4a36"); px(c, hx-1, hy-15, 3, 3, cw); px(c, hx, hy-14, 1, 1, "#fff"); }
-    else if(tipo==="martelo"){ px(c, hx, hy-6, 1, 16, "#6b4a36"); px(c, hx-3, hy-9, 7, 4, "#8a8f99"); px(c, hx-3, hy-9, 7, 1, cw); }
-    else if(tipo==="grimorio"){ px(c, hx-1, hy, 4, 5, cw); px(c, hx-1, hy, 4, 1, "#fff"); px(c, hx, hy+2, 2, 1, "#fff"); }
-    else if(tipo==="lanca"){ px(c, hx, hy-14, 1, 28, "#6b4a36"); px(c, hx-1, hy-17, 3, 3, lamina); px(c, hx, hy-19, 1, 2, lamina); px(c, hx-1, hy-13, 3, 1, cw); }
-    else if(tipo==="foice"){ px(c, hx, hy-12, 1, 26, "#3f3a52"); px(c, hx-6, hy-14, 7, 2, lamina); px(c, hx-7, hy-12, 2, 2, lamina); px(c, hx-8, hy-10, 1, 2, lamina); }
-    else if(tipo==="arco"){ const ax = hx; px(c, ax, hy-8, 1, 2, cw); px(c, ax+1, hy-6, 1, 3, cw); px(c, ax+2, hy-3, 1, 8, cw); px(c, ax+1, hy+5, 1, 3, cw); px(c, ax, hy+8, 1, 2, cw); px(c, ax, hy-6, 1, 14, "rgba(255,255,255,.6)"); }
-    c.shadowBlur = 0;
-    if(brilho){ /* partículas da lâmina */
-      for(let i=0;i<3;i++){ const f=(t*1.2+i/3)%1; c.globalAlpha=1-f; px(c, hx+(i-1), hy+12-f*10, 1, 1, cw); }
-      c.globalAlpha = 1;
-    }
+    if(brilho){ g.shadowColor = cw; g.shadowBlur = 5; brilhoArma = cw; mao = [hx, hy]; }
+    if(tipo==="espada"){ px(g, hx, hy+1, 1, 13, lamina); px(g, hx+1, hy+2, 1, 10, "rgba(255,255,255,.5)"); px(g, hx-1, hy, 3, 1, "#2a2a3a"); px(g, hx, hy-2, 1, 2, "#5a3d2e"); }
+    else if(tipo==="adaga"){ px(g, hx, hy+1, 1, 7, lamina); px(g, hx-1, hy, 3, 1, "#2a2a3a"); }
+    else if(tipo==="katana"){ px(g, hx, hy+1, 1, 15, lamina); px(g, hx+1, hy+3, 1, 11, "rgba(255,255,255,.35)"); px(g, hx-1, hy, 3, 1, "#151524"); px(g, hx, hy-3, 1, 3, "#7a1f2b"); }
+    else if(tipo==="cajado"){ px(g, hx, hy-12, 1, 26, "#6b4a36"); px(g, hx-1, hy-15, 3, 3, cw); px(g, hx, hy-14, 1, 1, "#fff"); }
+    else if(tipo==="martelo"){ px(g, hx, hy-6, 1, 16, "#6b4a36"); px(g, hx-3, hy-9, 7, 4, "#8a8f99"); px(g, hx-3, hy-9, 7, 1, cw); }
+    else if(tipo==="grimorio"){ px(g, hx-1, hy, 4, 5, cw); px(g, hx-1, hy, 4, 1, "#fff"); px(g, hx, hy+2, 2, 1, "#fff"); }
+    else if(tipo==="lanca"){ px(g, hx, hy-14, 1, 28, "#6b4a36"); px(g, hx-1, hy-17, 3, 3, lamina); px(g, hx, hy-19, 1, 2, lamina); px(g, hx-1, hy-13, 3, 1, cw); }
+    else if(tipo==="foice"){ px(g, hx, hy-12, 1, 26, "#3f3a52"); px(g, hx-6, hy-14, 7, 2, lamina); px(g, hx-7, hy-12, 2, 2, lamina); px(g, hx-8, hy-10, 1, 2, lamina); }
+    else if(tipo==="arco"){ px(g, hx, hy-8, 1, 2, cw); px(g, hx+1, hy-6, 1, 3, cw); px(g, hx+2, hy-3, 1, 8, cw); px(g, hx+1, hy+5, 1, 3, cw); px(g, hx, hy+8, 1, 2, cw); px(g, hx, hy-6, 1, 14, "rgba(255,255,255,.6)"); }
+    g.shadowBlur = 0;
   }
 
+  /* ---- contorno: silhueta escura deslocada 1 px nas 4 direções ---- */
+  sg.setTransform(1,0,0,1,0,0); sg.globalCompositeOperation = "source-over";
+  sg.clearRect(0,0,SIL.width,SIL.height); sg.drawImage(BUF, 0, 0);
+  sg.globalCompositeOperation = "source-in"; sg.fillStyle = "#07060d"; sg.fillRect(0,0,SIL.width,SIL.height);
+  sg.globalCompositeOperation = "source-over";
+  const dx = ox-BX, dy = oy-BY;
+  c.globalAlpha = .9;
+  c.drawImage(SIL, dx-1, dy); c.drawImage(SIL, dx+1, dy); c.drawImage(SIL, dx, dy-1); c.drawImage(SIL, dx, dy+1);
+  c.globalAlpha = 1;
+  c.drawImage(BUF, dx, dy);
+
+  /* partículas da arma (por cima, sem contorno) */
+  if(brilhoArma){
+    for(let i=0;i<3;i++){ const f=(t*1.2+i/3)%1; c.globalAlpha=1-f; px(c, mao[0]+(i-1), mao[1]+12-f*10, 1, 1, brilhoArma); }
+    c.globalAlpha = 1;
+  }
   /* nome */
   if(nome){
     c.font = "bold 4.5px 'Segoe UI', sans-serif"; c.textAlign = "center";
@@ -515,7 +594,8 @@ const OBJ = [
   {id:"mesa", nome:"Computador", acao:"Status do Jogador", r:{x:200,y:28,w:56,h:22}, solido:true},
   {id:"portal", nome:"Portal da Masmorra", acao:"Sprint de 30 dias", r:{x:270,y:10,w:36,h:40}, solido:true},
   {id:"cama", nome:"Cama", acao:"Descansar", r:{x:14,y:130,w:38,h:56}, solido:true},
-  {id:"bau", nome:"Baú", acao:"Inventário e equipamento", r:{x:270,y:152,w:28,h:20}, solido:true}
+  {id:"bau", nome:"Baú", acao:"Inventário e equipamento", r:{x:270,y:152,w:28,h:20}, solido:true},
+  {id:"porta", nome:"Porta", acao:"Sair para a cidade", r:{x:148,y:180,w:24,h:12}}
 ];
 const LOBBY = {dia: hoje(), estado:null, chuva:false};
 const heroi = {x:160, y:110, dir:"baixo", passo:0, andando:false};
@@ -549,6 +629,7 @@ function interagir(o){
   else if(o.id==="bau"){ $("painelInv").scrollIntoView({behavior:"smooth", block:"start"}); piscar("painelInv"); }
   else if(o.id==="cama"){ toast("Descanso", "Dormir bem consolida a memória. Amanhã tem masmorra. 💤"); }
   else if(o.id==="janela"){ alternarChuva(); }
+  else if(o.id==="porta" && window.irPara){ window.irPara("cidade"); }
 }
 function piscar(id){ const e=$(id); e.classList.remove("piscar"); void e.offsetWidth; e.classList.add("piscar"); }
 
@@ -575,7 +656,7 @@ function alternarChuva(){
 }
 
 /* entrada */
-const visivel = () => document.body.dataset.aba === "lobby";
+const visivel = () => document.body.dataset.aba === "lobby" && window.CENA !== "cidade";
 window.addEventListener("keydown", e=>{
   if(!visivel() || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
@@ -688,6 +769,8 @@ function desenharQuarto(c, t, st){
   if(st && st.novos){ c.globalAlpha = .35+.25*Math.sin(t*4); c.fillStyle = "#facc15"; c.beginPath(); c.ellipse(284, 162, 20, 13, 0, 0, Math.PI*2); c.fill(); c.globalAlpha = 1; }
   px(c, 271, 152, 26, 20, "#7a4b2a"); px(c, 271, 152, 26, 6, "#8f5a33"); px(c, 271, 158, 26, 1, "#3a2414");
   px(c, 276, 152, 2, 20, "#f5b82e"); px(c, 290, 152, 2, 20, "#f5b82e"); px(c, 282, 157, 4, 4, "#f5b82e");
+  /* porta para a cidade */
+  px(c, 148, 186, 24, 6, "#1a1430"); px(c, 150, 187, 20, 5, "#2a1f45"); px(c, 152, 188, 16, 1, "rgba(253,230,138,.5)");
   /* planta */
   px(c, 96, 40, 10, 10, "#7c4a2a"); px(c, 97, 30, 2, 10, "#22c55e"); px(c, 101, 28, 2, 12, "#16a34a"); px(c, 104, 32, 2, 8, "#22c55e");
 }
@@ -774,7 +857,7 @@ document.addEventListener("input", e=>{ const k = e.target.dataset && e.target.d
 
 /* exporta para a página e desenha */
 renderVisual();
-window.LOBBY_API = {inventario, equipados, drops, LOOT};
+window.LOBBY_API = {inventario, equipados, drops, LOOT, desenharHeroi, desenharPet, estado: () => LOBBY.estado, moedas, abrirLoja, visual: () => VISUAL};
 renderJogo();
 requestAnimationFrame(quadroLobby);
 })();
