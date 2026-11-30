@@ -305,3 +305,42 @@
 .chat.min .chat-log,.chat.min .chat-form{display:none}
 .chat.min{width:auto}
 @media (max-width:560px){ .tela-jogo .chat{position:static;width:auto;margin-top:8px} }
+
+/* ================= HUD estilo MMO (sobre a tela do jogo) ================= */
+.hud-mmo{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:"Segoe UI",system-ui,sans-serif}
+.hud-mmo>*{pointer-events:auto}
+.hud-perfil{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:0;filter:drop-shadow(0 3px 6px #000a)}
+.hud-retrato{position:relative;width:70px;height:70px;border-radius:50%;border:3px solid #c9a24a;box-shadow:0 0 0 2px #2a1d08,inset 0 0 12px #000;overflow:hidden;background:#0a1022;z-index:2;flex:none}
+.hud-retrato canvas{width:100%;height:100%;image-rendering:pixelated}
+.hud-nivel{position:absolute;right:-2px;bottom:-2px;min-width:24px;height:24px;padding:0 4px;border-radius:12px;border:2px solid #c9a24a;color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;text-shadow:0 1px 2px #000}
+.hud-info{margin-left:-14px;padding:6px 10px 6px 20px;min-width:190px;background:linear-gradient(180deg,rgba(28,22,14,.92),rgba(12,10,8,.92));border:1px solid #6b5426;border-left:0;border-radius:0 8px 8px 0}
+.hud-nome{display:flex;align-items:baseline;gap:8px;margin-bottom:3px}
+.hud-nome b{color:#f5e6c4;font-size:14px;letter-spacing:.02em;text-shadow:0 1px 2px #000;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud-rank{font-size:11px;font-weight:800;letter-spacing:.06em}
+.hud-barra{position:relative;height:12px;margin:3px 0;background:#1a140c;border:1px solid #4a3a1e;border-radius:3px;overflow:hidden}
+.hud-barra i{position:absolute;inset:0 auto 0 0;width:0;transition:width .5s}
+.hud-barra span{position:relative;display:block;font-size:9.5px;line-height:11px;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 2px #000}
+.hud-barra.xp i{background:linear-gradient(180deg,#5bb5ff,#1d6fd6)}
+.hud-barra.dia i{background:linear-gradient(180deg,#6ee787,#1e9b45)}
+.hud-barra.sprint i{background:linear-gradient(180deg,#ffd76a,#c98a12)}
+.hud-buffs{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.hud-buffs span{font-size:11px;font-weight:700;color:#f5e6c4;background:#2a2012;border:1px solid #6b5426;border-radius:4px;padding:1px 6px}
+.hud-buffs .moedas{color:#facc15}
+.hud-buffs .debuff{color:#ff7a8e;border-color:#ff335588;background:#2a0610}
+.hud-rastreador{position:absolute;left:8px;top:92px;width:230px;padding:7px 9px;background:linear-gradient(180deg,rgba(20,16,10,.82),rgba(10,8,6,.72));border:1px solid #6b542699;border-radius:6px;color:#f5e6c4;font-size:11.5px}
+.hud-rastreador>b{display:block;font-size:10.5px;letter-spacing:.14em;color:#c9a24a;margin-bottom:4px}
+.hud-rastreador div{display:flex;align-items:center;gap:6px;padding:2px 0}
+.hud-rastreador .t{flex:1;line-height:1.25}
+.hud-rastreador em{font-style:normal;font-weight:800;color:#facc15;font-size:11px}
+.hud-rastreador .ok{opacity:.55}
+.hud-rastreador .ok em{color:#4ade80}
+.hud-menu{position:absolute;right:8px;top:8px;display:flex;gap:5px;filter:drop-shadow(0 3px 6px #000a)}
+.hud-menu button{width:38px;height:38px;padding:0;font-size:19px;border-radius:8px;background:linear-gradient(180deg,#3a2e1c,#1c160e);border:2px solid #8a6d32;box-shadow:inset 0 1px 0 #ffffff22}
+.hud-menu button:hover{border-color:#f5c95c;transform:translateY(-1px)}
+.hud-mapa{position:absolute;right:8px;bottom:8px;width:150px;padding:4px;background:#1c160e;border:2px solid #8a6d32;border-radius:6px;transform:rotate(0deg);filter:drop-shadow(0 3px 8px #000c)}
+.hud-mapa[hidden]{display:none}
+.hud-mapa canvas{display:block;width:100%;height:auto;border-radius:3px;image-rendering:pixelated}
+.hud-mapa span{position:absolute;left:8px;top:6px;font-size:10px;font-weight:800;color:#cbd5e1;text-shadow:0 1px 2px #000}
+.hud-mapa span.on{color:#4ade80}
+@media (max-width:760px){ .hud-rastreador{display:none} .hud-menu button{width:30px;height:30px;font-size:15px} .hud-mapa{width:110px} .hud-info{min-width:150px} .hud-retrato{width:54px;height:54px} }
+@media (max-width:560px){ .hud-mapa,.hud-menu{display:none} }

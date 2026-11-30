@@ -67,10 +67,25 @@ function moedas(j){
   for(const k of Object.keys(estado)) if(XPK[k]) m += moedaDe(k);
   m += j.itens.length * 50;
   m += Object.keys(j.pd).filter(d=>diariaCompleta(d, j.pd)).length * 25;
+  if(window.MISSOES_JOGO) m += MISSOES_JOGO.recompensas().moedas;
   return m - COMPRAS.reduce((a,c)=>a+c.preco, 0);
 }
+/* estoque do mercador: troca a cada hora cheia e é igual para todos os jogadores */
+const PRECO_RAR = {comum:60, raro:140, epico:320, lendario:800};
+function estoque(){
+  const hora = Math.floor(Date.now()/3600e3);
+  const pool = [...LOJA_ITENS.map(l=>({id:l[0], preco:l[8], l, exclusivo:true})),
+                ...LOOT.filter(l=>l[4]!=="mitico").map(l=>({id:l[0], preco:PRECO_RAR[l[4]], l}))];
+  const itens = [];
+  for(let i=0; itens.length<5 && i<60; i++){
+    const c = pool[Math.floor(rnd("loja-gorim-"+hora+"-"+i)*pool.length)];
+    if(!itens.includes(c)) itens.push(c);
+  }
+  const resta = Math.ceil(((hora+1)*3600e3 - Date.now())/60000);
+  return {hora, itens, resta};
+}
 function comprar(id){
-  const saldo = moedas();
+  const saldo = moedas(), est = estoque();
   let itemId, preco;
   if(id==="bau"){
     preco = BAU_PRECO; if(saldo < preco) return toast("Mercador", "Moedas insuficientes, caçador.");
@@ -78,30 +93,34 @@ function comprar(id){
     for(const [n,p] of [["comum",30],["raro",40],["epico",20],["lendario",9],["mitico",1]]){ if((r-=p) < 0){ rar = n; break; } }
     const lista = LOOT.filter(l=>l[4]===rar); itemId = lista[Math.floor(Math.random()*lista.length)][0];
   } else {
-    const l = LOJA_ITENS.find(x=>x[0]===id); if(!l) return;
-    preco = l[8]; if(saldo < preco) return toast("Mercador", "Moedas insuficientes, caçador.");
-    if(COMPRAS.some(c=>c.id===id)) return toast("Mercador", "Você já tem esse item.");
+    const c = est.itens.find(x=>x.id===id); if(!c) return toast("Mercador", "Esse item saiu do estoque. Volte na próxima hora!");
+    preco = c.preco; if(saldo < preco) return toast("Mercador", "Moedas insuficientes, caçador.");
+    if(c.exclusivo && COMPRAS.some(x=>x.id===id)) return toast("Mercador", "Você já tem esse item.");
+    if(COMPRAS.some(x=>x.id===id && x.hora===est.hora)) return toast("Mercador", "Só uma unidade por estoque.");
     itemId = id;
   }
-  COMPRAS.push({id:itemId, ts:Date.now(), preco}); gravar("-compras", COMPRAS);
+  COMPRAS.push({id:itemId, ts:Date.now(), preco, hora:est.hora}); gravar("-compras", COMPRAS);
   const it = itemDe({uid:"s:"+COMPRAS[COMPRAS.length-1].ts, id:itemId});
   const ok = document.getElementById("popOk"); if(ok) ok.click();
   popup(`<small>[ MERCADOR GORIM ] ${id==="bau" ? "BAÚ MISTERIOSO" : "COMPRA FEITA"}</small><span class="ic">${it.ic}</span><h5 style="font-size:22px">${it.nome}</h5>
     <small style="color:var(--r)">${RARIDADE[it.r]} · ${slotNome(it.slot)}</small><p>${it.desc}<br><br><b style="color:#fff">${statsTxt(it.stats)}</b><br><br>−${preco} 🪙 · Já está no seu baú.</p>`, it.r);
+  window.dispatchEvent(new CustomEvent("missao", {detail:{tipo:"comprar"}}));
   renderJogo();
 }
 function abrirLoja(){
-  const saldo = moedas();
+  const saldo = moedas(), est = estoque();
+  window.dispatchEvent(new CustomEvent("missao", {detail:{tipo:"mercador"}}));
   const linha = (id, ic, nome, r, info, preco, tem) => `<li style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dotted #2fa8ff33;text-align:left">
     <span style="font-size:24px">${ic}</span><span style="flex:1"><b style="color:${RCOR[r]||"#fff"}">${nome}</b><br><small style="letter-spacing:0;font-size:11.5px;color:#9fb6d6">${info}</small></span>
     <button data-comprar="${id}" ${tem||saldo<preco?"disabled":""} style="padding:4px 10px;font-size:12px;opacity:${tem||saldo<preco?.45:1}">${tem?"Comprado":preco+" 🪙"}</button></li>`;
   popup(`<small>[ MERCADOR GORIM ]</small><h5 style="font-size:22px">"Olá, caçador! Dê uma olhada."</h5>
-    <p style="margin:4px 0 8px">Seu saldo: <b style="color:#facc15">${saldo} 🪙</b></p>
+    <p style="margin:4px 0 8px">Seu saldo: <b style="color:#facc15">${saldo} 🪙</b> · ⏳ Novo estoque em <b style="color:#fff">${est.resta} min</b></p>
     <ul style="list-style:none;margin:0 0 14px;padding:0;max-height:46vh;overflow:auto">
-      ${linha("bau","🎁","Baú Misterioso","lendario","Um item aleatório, com chance de Lendário e Mítico. Pode comprar quantos quiser.", BAU_PRECO, false)}
-      ${LOJA_ITENS.map(l=>linha(l[0], l[1], l[2], l[4], `${RARIDADE[l[4]]} · ${slotNome(l[3])} · ${statsTxt(l[5])}`, l[8], COMPRAS.some(c=>c.id===l[0]))).join("")}
+      ${linha("bau","🎁","Baú Misterioso","lendario","Um item aleatório, com chance de Lendário e Mítico. Sempre disponível.", BAU_PRECO, false)}
+      ${est.itens.map(c=>linha(c.id, c.l[1], c.l[2], c.l[4], `${c.exclusivo?"⭐ Exclusivo · ":""}${RARIDADE[c.l[4]]} · ${slotNome(c.l[3])} · ${statsTxt(c.l[5])}`, c.preco,
+        c.exclusivo ? COMPRAS.some(x=>x.id===c.id) : COMPRAS.some(x=>x.id===c.id && x.hora===est.hora))).join("")}
     </ul>
-    <p style="font-size:12px;margin:0 0 12px">Ganhe moedas concluindo tópicos, dias do sprint e missões diárias.</p>`, "raro");
+    <p style="font-size:12px;margin:0 0 12px">O estoque muda a cada hora cheia e é o mesmo para todos os caçadores.</p>`, "raro");
 }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-comprar]"); if(b && !b.disabled) comprar(b.dataset.comprar); });
 
@@ -177,6 +196,7 @@ window.calcJogo = function(){
   if(jan.length) for(const [k,v] of Object.entries(estado))
     if(typeof v==="number" && v>1000 && jan.some(w=>v>=w.ini && v<w.fim)) menos += Math.floor((XPK[k]||0)/2);
   j.xp -= menos; j.debuff = menos;
+  if(window.MISSOES_JOGO) j.xp += MISSOES_JOGO.recompensas().xp;
   j.nivel = nivelDe(j.xp); j.rank = rankDe(j.nivel);
   j.drops = drops();
   return j;
@@ -295,7 +315,7 @@ document.addEventListener("click", e=>{
   if(!t) return;
   if(t.dataset.equipar){
     const it = inventario().find(i=>i.uid===t.dataset.equipar);
-    if(it){ EQUIP[it.slot] = it.uid; gravar("-equip", EQUIP); toast("Equipado", `${it.ic} <b>${it.nome}</b><br>${statsTxt(it.stats)}`); }
+    if(it){ EQUIP[it.slot] = it.uid; gravar("-equip", EQUIP); window.dispatchEvent(new CustomEvent("missao", {detail:{tipo:"equipar"}})); toast("Equipado", `${it.ic} <b>${it.nome}</b><br>${statsTxt(it.stats)}`); }
   } else if(t.dataset.desequipar){ delete EQUIP[t.dataset.desequipar]; gravar("-equip", EQUIP); }
   else if(t.dataset.filtro){ FILTRO = t.dataset.filtro; }
   else if(t.dataset.item){ SELEC = t.dataset.item; VISTOS.add(SELEC); gravar("-vistos", [...VISTOS]); }
@@ -875,7 +895,7 @@ document.addEventListener("input", e=>{ const k = e.target.dataset && e.target.d
 
 /* exporta para a página e desenha */
 renderVisual();
-window.LOBBY_API = {inventario, equipados, drops, LOOT, desenharHeroi, desenharPet, estado: () => LOBBY.estado, moedas, abrirLoja, visual: () => VISUAL};
+window.LOBBY_API = {estoque, inventario, equipados, drops, LOOT, desenharHeroi, desenharPet, estado: () => LOBBY.estado, moedas, abrirLoja, visual: () => VISUAL};
 renderJogo();
 requestAnimationFrame(quadroLobby);
 })();

@@ -93,6 +93,7 @@ if(form) form.addEventListener("submit", e=>{
   if(!txt) return;
   if(!conectado){ log(null, "Sem conexão com a cidade: o chat funciona quando o site estiver no ar."); return; }
   enviar({t:"chat", txt: txt.slice(0,120)}); i.value = "";
+  window.dispatchEvent(new CustomEvent("missao", {detail:{tipo:"chat"}}));
 });
 setInterval(()=>{ const c = $("chatBox"); if(c) c.hidden = window.CENA !== "cidade"; }, 300);
 
@@ -114,6 +115,7 @@ log = function(nome, txt){ _log(nome, txt); if(nome && $("chatBox").classList.co
 window.ONLINE = {
   get conectado(){ return conectado; },
   total: () => jogadores.size + 1,
+  posicoes: () => [...jogadores.values()].map(j=>({x:j.x, y:j.y})),
   entidades(ctx, t){
     const lista = [];
     jogadores.forEach(j=>{

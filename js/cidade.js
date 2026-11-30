@@ -24,6 +24,7 @@ PREDIOS.forEach(p=>{ p.porta = {x:p.x+p.w/2-6, y:p.y+p.h-14, w:12, h:14}; });
 const PORTAL = {id:"portal", nome:"Portal da Masmorra", acao:"Sprint de 30 dias", x:448, y:118, w:28, h:52};
 const FONTE = {x:240, y:144, r:16};
 const ARVORES = [[18,120],[20,170],[124,110],[130,172],[204,104],[280,112],[282,178],[206,184],[440,40],[456,250],[16,268],[272,262],[120,268],[430,214]];
+const FLORES = [[30,104,"#f472b6"],[118,96,"#fbbf24"],[150,86,"#a78bfa"],[300,108,"#f472b6"],[420,108,"#60a5fa"],[40,176,"#fbbf24"],[140,252,"#f472b6"],[312,176,"#a78bfa"],[420,262,"#fbbf24"],[200,276,"#60a5fa"],[460,190,"#f472b6"],[10,240,"#a78bfa"]];
 const POSTES = [[214,124],[266,124],[214,166],[266,166],[100,124],[380,124],[100,166],[380,166]];
 /* Mercador Gorim: fica parado na barraca em frente à loja */
 const MERCADOR = {nome:"Mercador Gorim", x:98, y:270, nivel:40,
@@ -74,7 +75,8 @@ NPCS.forEach((n,i)=>{
 /* ---------- jogador ---------- */
 const eu = {x:76, y:108, dir:"baixo", passo:0, andando:false, sentado:null, xicaraAte:0, moeda:null};
 const CAFE_KEY = (typeof CHAVE!=="undefined" ? CHAVE : "roadmap") + "-cafe";
-window.CIDADE_API = {eu, NPCS};
+window.CIDADE_API = {eu, NPCS, PREDIOS, PORTAL, FONTE, CW, CH};
+const ev = tipo => window.dispatchEvent(new CustomEvent("missao", {detail:{tipo}}));
 const cafeinado = () => { const v = +(ls.get(CAFE_KEY)||0); return Math.max(0, Math.ceil((v + 3600e3 - Date.now())/60000)); };
 const pet = {x:60, y:112};
 const teclas = new Set();
@@ -133,7 +135,7 @@ function ranking(){
 function interagir(a){
   if(!a) return;
   if(a.tipo==="npc"){
-    const n = a.ref; n.fala = FALAS[Math.floor(Math.random()*FALAS.length)]; n.falaAte = performance.now()/1000 + 5;
+    ev("conversar"); const n = a.ref; n.fala = FALAS[Math.floor(Math.random()*FALAS.length)]; n.falaAte = performance.now()/1000 + 5;
     n.dir = Math.abs(eu.x-n.x) > Math.abs(eu.y-n.y) ? (eu.x<n.x?"esq":"dir") : (eu.y<n.y?"cima":"baixo");
     return;
   }
@@ -144,18 +146,18 @@ function interagir(a){
   }
   if(a.tipo==="mercador"){ LOBBY_API.abrirLoja(); return; }
   if(a.tipo==="fonte"){
-    eu.moeda = {t: performance.now()/1000};
+    eu.moeda = {t: performance.now()/1000}; ev("fonte");
     setTimeout(()=>popup(`<small>[ FONTE DA PRAÇA ]</small><span class="ic">🪙</span><p>${SORTES[Math.floor(Math.random()*SORTES.length)]}</p>`, "lendario"), 900);
     return;
   }
-  if(a.tipo==="portal"){ abrirAba("sprint"); scrollTo({top:0}); toast("Portal", "Você entrou na masmorra do <b>Sprint de 30 dias</b>."); return; }
+  if(a.tipo==="portal"){ ev("portal"); abrirAba("sprint"); scrollTo({top:0}); toast("Portal", "Você entrou na masmorra do <b>Sprint de 30 dias</b>."); return; }
   const p = a.ref;
   if(p.id==="casa") irPara("quarto");
-  else if(p.id==="guilda") ranking();
+  else if(p.id==="guilda"){ ranking(); ev("guilda"); }
   else if(p.id==="loja"){ irPara("quarto"); $("painelInv").scrollIntoView({behavior:"smooth"}); }
-  else if(p.id==="biblio"){ abrirAba("trilha"); scrollTo({top:0}); }
+  else if(p.id==="biblio"){ ev("biblioteca"); abrirAba("trilha"); scrollTo({top:0}); }
   else if(p.id==="cafe"){
-    ls.set(CAFE_KEY, String(Date.now())); eu.xicaraAte = performance.now()/1000 + 12;
+    ls.set(CAFE_KEY, String(Date.now())); ev("cafe"); eu.xicaraAte = performance.now()/1000 + 12;
     toast("Café Byte", "☕ Um espresso duplo, por favor!<br>Buff <b>Cafeinado</b> ativo por 1 hora.");
   }
 }
@@ -209,9 +211,10 @@ function atualizar(dt, t){
     if(d < 3){ alvo = null; if(acaoPend){ const a = acaoPend; acaoPend = null; interagir(a); } }
     else { vx = dx; vy = dy; }
   }
+  if(eu.sentado){ eu.tSent = (eu.tSent||0) + dt; if(eu.tSent >= 1){ eu.tSent -= 1; ev("sentado"); } }
   if(eu.sentado && (vx||vy)){ levantar(); }
   eu.andando = !!(vx||vy) && !eu.sentado;
-  if(eu.andando){ if(!andar(eu, vx, vy, 74*dt) && alvo){ alvo = null; acaoPend = null; } eu.passo += dt*8; }
+  if(eu.andando){ if(!andar(eu, vx, vy, 74*dt) && alvo){ alvo = null; acaoPend = null; } eu.passo += dt*8; eu.dist = (eu.dist||0) + 74*dt; while(eu.dist >= 8){ eu.dist -= 8; ev("passear"); } }
   pet.x += (eu.x+(eu.dir==="esq"?14:-14)-pet.x)*Math.min(1,dt*3); pet.y += (eu.y+2-pet.y)*Math.min(1,dt*3);
 
   NPCS.forEach(n=>{
@@ -234,6 +237,7 @@ const grama = Array.from({length:180}, (_,i)=>[(i*97)%CW, (i*53)%CH, i%3]);
 function desenharMapa(c, t){
   px(c, 0, 0, CW, CH, "#3f7d4a");
   grama.forEach(([x,y,k])=>px(c, x, y, 1, k?2:1, k===2 ? "#4f9a5a" : "#356b40"));
+  FLORES.forEach(([x,y,cor])=>{ px(c,x,y,2,2,cor); px(c,x+3,y+1,2,2,cor); px(c,x+1,y+3,2,2,cor); px(c,x+2,y+1.5,1,1,"#fff7"); });
   /* ruas de paralelepípedo */
   const rua = (x,y,w,h)=>{ px(c,x,y,w,h,"#6b6276"); for(let yy=y; yy<y+h; yy+=6) for(let xx=x+((yy/6)%2)*5; xx<x+w; xx+=10) px(c,xx,yy,8,5,"#756b81"); };
   rua(0, 132, CW, 24); rua(228, 0, 24, CH); rua(76, 94, 12, 40); rua(354, 102, 12, 32); rua(88, 156, 12, 32); rua(360, 156, 12, 32);
@@ -247,6 +251,7 @@ function desenharMapa(c, t){
 }
 function desenharPredio(c, p, noite){
   const tx = p.x, ty = p.y, alt = p.grande ? 26 : 18;
+  c.fillStyle = "rgba(8,20,12,.3)"; c.fillRect(tx+5, ty+p.h-3, p.w, 6); c.fillRect(tx+p.w, ty+alt+4, 6, p.h-alt-1);
   px(c, tx, ty+alt, p.w, p.h-alt, p.grande ? "#d8d4e6" : "#e8dcc8");
   px(c, tx, ty+alt, p.w, 2, "rgba(0,0,0,.15)");
   for(let i=0;i<alt;i+=3){ const rec = Math.max(0, (alt-i)*0.5 - 2); px(c, tx-3+rec, ty+i, p.w+6-rec*2, 3, i%6 ? p.telhado : escurecerHex(p.telhado)); }
@@ -387,11 +392,10 @@ function quadro(agora){
   }
   NPCS.forEach(n=>{ if(n.falaAte > t && n.fala) balao(ctx, n.x, n.y-50, n.fala); });
   if(window.ONLINE) ONLINE.baloes(ctx, t, balao);
-  chip(ctx, `🪙 ${LOBBY_API.moedas()}`, CW-4, "#facc15", "direita");
   if(Math.floor(t/7)%3===0 && !eu.sentado) balao(ctx, MERCADOR.x, MERCADOR.y-50, "Itens raros! Baú misterioso! Aceito moedas!");
   const cm = cafeinado();
-  const xOn = chip(ctx, window.ONLINE && ONLINE.conectado ? `● ${ONLINE.total()} online` : `● modo solo`, 4, window.ONLINE && ONLINE.conectado ? "#4ade80" : "#9fb6d6");
-  if(cm) chip(ctx, `☕ Cafeinado · ${cm} min`, xOn + 4, "#fbbf24");
+  /* vinheta nas bordas */
+  const vg = ctx.createRadialGradient(CW/2, CH/2, CH*0.45, CW/2, CH/2, CH*0.95); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(4,6,18,.45)"); ctx.fillStyle = vg; ctx.fillRect(0,0,CW,CH);
   dica(ctx, maisPerto());
 }
 requestAnimationFrame(quadro);
