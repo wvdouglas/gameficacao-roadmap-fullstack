@@ -12,12 +12,20 @@ const salvar = () => ls.set(CHAVE, JSON.stringify(estado));
 
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
+/* cada termo do "Pesquise" vira busca pronta no YouTube e no Google (sempre atual, sem link quebrado) */
+function buscas(txt){
+  const termos = txt.split(",").map(t=>t.trim()).filter(Boolean);
+  return `<span class="pesq">${termos.map(t=>{
+    const q = encodeURIComponent(t);
+    return `<span class="termo">${esc(t)}<a class="bt-yt" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" title="Vídeos sobre: ${esc(t)}">▶ YouTube</a><a class="bt-gg" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener" title="Artigos sobre: ${esc(t)}">🔎</a></span>`;
+  }).join("")}</span>`;
+}
 function lista(grupo, itens, numerar){
   return `<ul class="itens">${itens.map((it,i)=>{
     const k = grupo+"-"+i, ok = !!estado[k];
     return `<li class="${ok?"feito":""}"><label><input type="checkbox" data-k="${k}" data-g="${grupo}" ${ok?"checked":""}>
       <span class="txt"><span>${numerar?`<span class="n">${i+1}.</span>`:""}${it.extra?`<span class="tag mais">+ fundo</span> `:""}${esc(it.t)}</span>
-      ${it.p?`<span class="pesq">${esc(it.p)}</span>`:""}</span></label></li>`;
+      ${it.p ? (grupo === "livros" ? `<span class="pesq">${esc(it.p)}</span>` : buscas(it.p)) : ""}</span></label></li>`;
   }).join("")}</ul>`;
 }
 function links(ls){
