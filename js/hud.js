@@ -10,6 +10,7 @@ const RANK_COR = {E:"#94a3b8", D:"#22c55e", C:"#3b82f6", B:"#a855f7", A:"#f97316
 const hud = document.createElement("div");
 hud.className = "hud-mmo";
 hud.innerHTML = `
+  <div class="hud-esq">
   <div class="hud-perfil">
     <div class="hud-retrato"><canvas id="hudRetrato" width="128" height="128"></canvas><span id="hudNivel" class="hud-nivel">1</span></div>
     <div class="hud-info">
@@ -21,6 +22,7 @@ hud.innerHTML = `
     </div>
   </div>
   <div class="hud-rastreador" id="hudRastreador"></div>
+  </div>
   <div class="hud-menu">
     <button data-hud="inv" title="Inventário (baú)">🎒</button>
     <button data-hud="equip" title="Equipamento">🛡️</button>

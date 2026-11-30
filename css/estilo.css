@@ -384,3 +384,21 @@
 .dz-sol b{color:#facc15}
 .dz-sol pre{margin:8px 0;background:#0b0918;color:#e2e8f0;padding:10px;border-radius:5px;overflow:auto;font:13.5px/1.5 Consolas,monospace}
 .dz-sol p{font-size:13.5px;color:#e9e3ff;margin:4px 0 0}
+
+/* Música */
+#btMusica.tocando{border-color:#f5c95c;box-shadow:0 0 10px #f5c95c88;animation:pulsar 2s ease-in-out infinite}
+@keyframes pulsar{50%{transform:scale(1.06)}}
+.musica-painel{position:absolute;right:8px;top:54px;width:200px;padding:10px;background:linear-gradient(180deg,rgba(28,22,14,.96),rgba(12,10,8,.96));border:2px solid #8a6d32;border-radius:8px;color:#f5e6c4;z-index:5;pointer-events:auto;filter:drop-shadow(0 4px 10px #000c)}
+.musica-painel[hidden]{display:none}
+.musica-painel>b{display:block;font-size:12px;letter-spacing:.12em;color:#c9a24a;margin-bottom:6px}
+.musica-painel button{display:block;width:100%;text-align:left;margin:4px 0;background:#2a2012;color:#f5e6c4;border:1px solid #6b5426;font-size:13px;padding:6px 9px}
+.musica-painel button small{color:#b8a07a;font-size:11px;margin-left:4px}
+.musica-painel button.on{border-color:#f5c95c;background:#4a3a1c;color:#fff}
+.musica-painel label{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:8px}
+.musica-painel input[type=range]{flex:1;accent-color:#f5c95c}
+.musica-painel p{font-size:10.5px;color:#9a8a6a;margin:6px 0 0}
+
+/* coluna da esquerda do HUD: perfil em cima, desafios embaixo (sem sobreposição) */
+.hud-esq{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
+.hud-esq>*{pointer-events:auto}
+.hud-esq .hud-perfil,.hud-esq .hud-rastreador{position:static}
