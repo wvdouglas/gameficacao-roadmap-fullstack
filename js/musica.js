@@ -6,7 +6,7 @@
 (function(){
 const $ = id => document.getElementById(id);
 const K = CHAVE + "-musica";
-let pref = {modo:"off", vol:0.35}; try{ pref = Object.assign(pref, JSON.parse(ls.get(K))||{}); }catch(e){}
+let pref = {modo:"off", vol:0.35, vinil:false}; try{ pref = Object.assign(pref, JSON.parse(ls.get(K))||{}); }catch(e){}
 const salvarPref = () => ls.set(K, JSON.stringify(pref));
 
 let ac = null, mestre = null, filtro = null, ruidoBuf = null, chiado = null;
@@ -73,10 +73,10 @@ const chimbal = (t, vel=0.05) => ruido(t, 0.045, 7500, "highpass", vel);
 function vinil(on){
   if(on && !chiado){
     const len = ac.sampleRate*2, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
-    for(let i=0;i<len;i++) d[i] = (Math.random() < 0.0009 ? (Math.random()*2-1) : 0) + (Math.random()*2-1)*0.012;
+    for(let i=0;i<len;i++) d[i] = Math.random() < 0.00012 ? (Math.random()*2-1) * 0.6 : 0;   /* só estalinhos raros */
     const s = ac.createBufferSource(); s.buffer = b; s.loop = true;
-    const f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 900;
-    const g = ac.createGain(); g.gain.value = 0.35;
+    const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 2200;
+    const g = ac.createGain(); g.gain.value = 0.12;
     s.connect(f).connect(g).connect(mestre); s.start(); chiado = s;
   } else if(!on && chiado){ try{ chiado.stop(); }catch(e){} chiado = null; }
 }
@@ -93,7 +93,7 @@ function lofi(p, t){
   if(s === 8) baixo(LOFI.baixos[c] + 7, t, d16*4, 0.14);
   if(s === 0 || s === 10 || (s === 7 && c % 2)) bumbo(t, 0.45);
   if(s === 4 || s === 12) caixa(t, 0.12);
-  if(s % 2 === 0) chimbal(t, s % 4 ? 0.025 : 0.04);
+  if(s % 2 === 0) ruido(t, 0.04, 6000, "highpass", s % 4 ? 0.012 : 0.02);
   if(ciclo % 2 === 1) LOFI.melodia.forEach(([cc, ss, m, dur])=>{ if(cc===c && ss===s) piano(m, t, d16*dur, 0.09); });
 }
 
@@ -133,7 +133,7 @@ function tocar(modo){
   iniciarAudio(); ac.resume();
   mestre.gain.cancelScheduledValues(ac.currentTime); mestre.gain.setTargetAtTime(pref.vol, ac.currentTime, 0.3);
   filtro.frequency.setTargetAtTime(modo === "lofi" ? 1600 : 6000, ac.currentTime, 0.1);
-  vinil(modo === "lofi");
+  vinil(modo === "lofi" && pref.vinil);
   passo = 0; ciclo = 0; proximo = ac.currentTime + 0.1;
   if(!timer) timer = setInterval(agendar, 25);
 }
@@ -147,6 +147,7 @@ painel.innerHTML = `<b>🎵 Música</b>
   <button data-mus="vila">🏘️ Vila RPG <small>clima de cidade</small></button>
   <button data-mus="off">🔇 Desligada</button>
   <label>Volume <input type="range" id="musVol" min="0" max="1" step="0.05"></label>
+  <label class="mus-vinil"><input type="checkbox" id="musVinil"> Estalos de vinil (lo-fi)</label>
   <p>Trilhas originais geradas pelo navegador.</p>`;
 if(menu){
   const b = document.createElement("button"); b.id = "btMusica"; b.title = "Música"; b.textContent = "🎵";
@@ -157,6 +158,8 @@ painel.addEventListener("click", e=>{ const b = e.target.closest("[data-mus]"); 
 document.addEventListener("click", e=>{ if(!painel.hidden && !painel.contains(e.target) && e.target.id !== "btMusica") painel.hidden = true; });
 const vol = $("musVol");
 if(vol){ vol.value = pref.vol; vol.addEventListener("input", ()=>{ pref.vol = +vol.value; salvarPref(); if(mestre && pref.modo !== "off") mestre.gain.setTargetAtTime(pref.vol, ac.currentTime, 0.05); }); }
+const cbVinil = $("musVinil");
+if(cbVinil){ cbVinil.checked = !!pref.vinil; cbVinil.addEventListener("change", ()=>{ pref.vinil = cbVinil.checked; salvarPref(); if(ac && pref.modo === "lofi") vinil(pref.vinil); }); }
 function atualizarUI(){
   painel.querySelectorAll("[data-mus]").forEach(b=>b.classList.toggle("on", b.dataset.mus === pref.modo));
   const b = $("btMusica"); if(b) b.classList.toggle("tocando", pref.modo !== "off");

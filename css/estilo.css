@@ -402,3 +402,5 @@
 .hud-esq{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 .hud-esq>*{pointer-events:auto}
 .hud-esq .hud-perfil,.hud-esq .hud-rastreador{position:static}
+.musica-painel .mus-vinil{font-size:11.5px;color:#d8c49a}
+.musica-painel .mus-vinil input{accent-color:#f5c95c}
