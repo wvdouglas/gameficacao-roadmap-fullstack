@@ -5,7 +5,7 @@
 (function(){
 const $ = id => document.getElementById(id);
 /* Endereço do servidor quando o site estiver em outro domínio (ex.: GitHub Pages) */
-const SERVIDOR = "wss://cidade-dos-cacadores.wvdouglas.workers.dev/ws";
+const SERVIDOR = "wss://cidade-dos-cacadores.cidade-dos-cacadores.workers.dev/ws";
 
 function enderecoWS(){
   const h = location.hostname;
