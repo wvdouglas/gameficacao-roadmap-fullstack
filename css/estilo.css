@@ -424,3 +424,8 @@
 /* Interior das casas */
 #interior{display:block;width:100%;aspect-ratio:320/192;image-rendering:pixelated;border:1px solid #2fa8ff66;border-radius:4px;background:#0b0820;cursor:pointer}
 #interior[hidden]{display:none}
+
+/* Links do "Onde estudar" */
+a.ir-estudo{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px dashed currentColor}
+a.ir-estudo:hover{border-bottom-style:solid}
+details.bloco{scroll-margin-top:110px}

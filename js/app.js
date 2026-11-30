@@ -29,6 +29,27 @@ document.getElementById("tempo").innerHTML = TEMPO.map(([a,b],i)=>{
   const k="sem-"+i, ok=!!estado[k];
   return `<label class="mes ${ok?"feito":""}"><b><input type="checkbox" data-k="${k}" ${ok?"checked":""}> ${a}</b><span>${b}</span></label>`;
 }).join("");
+/* "Onde estudar" vira link: Fase 0A, Fases 3 e 8, P4, P10, IA1… → abre a fase/projeto na aba Trilha */
+const idFase = f => ({"0A":"f0a","0B":"f0b","0C":"f0","5B":"f5b"})[f] || "f" + f;
+const idProj = n => ({"0A":"p0a","0B":"p0b","10":"ia3"})[n] || "p" + n;
+const linkEstudo = (id, txt) => `<a href="#trilha" class="ir-estudo" data-estudo="${id}">${txt}</a>`;
+function linksEstudo(txt){
+  if(!txt || txt === "—") return esc(txt || "");
+  return esc(txt).replace(/Fases? (\d+[ABC]?)(?: e (\d+[ABC]?))?|\bP(10|\d[AB]?)\b|\bIA([12])\b/g, (m, f1, f2, p, ia) => {
+    if(f1 && f2) return `Fases ${linkEstudo(idFase(f1), f1)} e ${linkEstudo(idFase(f2), f2)}`;
+    if(f1) return linkEstudo(idFase(f1), m);
+    if(p) return linkEstudo(idProj(p), m);
+    return linkEstudo("ia" + ia, m);
+  });
+}
+document.addEventListener("click", e=>{
+  const a = e.target.closest("[data-estudo]"); if(!a) return;
+  e.preventDefault();                       /* não marca o checkbox do dia (o link fica dentro do label) */
+  abrirAba("trilha");
+  const d = document.querySelector(`details.bloco[data-g="${a.dataset.estudo}"]`); if(!d) return;
+  d.open = true;
+  setTimeout(()=>{ d.scrollIntoView({behavior:"smooth", block:"start"}); d.classList.remove("piscar"); void d.offsetWidth; d.classList.add("piscar"); }, 60);
+});
 document.getElementById("sprint").innerHTML = SPRINT.map((s,si)=>`
   <details class="bloco" ${si===0?"open":""}>
     <summary><span class="titulo">${esc(s.sem)}<small>Dias ${s.dias[0].d}–${s.dias[s.dias.length-1].d}</small></span>
@@ -38,7 +59,7 @@ document.getElementById("sprint").innerHTML = SPRINT.map((s,si)=>`
       return `<li class="${ok?"feito":""}"><label><input type="checkbox" data-k="${k}" ${ok?"checked":""}>
         <span class="txt"><span><span class="n">Dia ${x.d}</span> ${esc(x.tema)}</span>
         <span class="dia-grid"><span><b>☀️ Manhã</b>${esc(x.m)}</span><span><b>🛠️ Tarde</b>${esc(x.t)}</span>
-        <span><b>📦 Entrega</b>${esc(x.e)}</span><span><b>📚 Onde estudar</b>${esc(x.r)}</span></span></span></label></li>`;
+        <span><b>📦 Entrega</b>${esc(x.e)}</span><span><b>📚 Onde estudar</b>${linksEstudo(x.r)}</span></span></span></label></li>`;
     }).join("")}</ul></div>
   </details>`).join("");
 
