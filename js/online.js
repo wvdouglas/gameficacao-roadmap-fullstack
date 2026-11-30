@@ -130,5 +130,39 @@ window.ONLINE = {
     const e = window.CIDADE_API.eu; if(e.falaAte > t) balao(ctx, e.x, e.y-50, e.fala);
   }
 };
+/* ---------- lista de jogadores online (ícone 👥 no HUD) ---------- */
+const RANK_COR = {E:"#94a3b8", D:"#22c55e", C:"#3b82f6", B:"#a855f7", A:"#f97316", S:"#ef4444"};
+const painelOn = document.createElement("div");
+painelOn.className = "online-painel"; painelOn.hidden = true;
+function montarBotao(){                     /* o HUD é criado depois deste arquivo: monta quando existir */
+  if($("btOnline")) return;
+  const menuHud = document.querySelector(".hud-menu"); if(!menuHud) return;
+  const b = document.createElement("button"); b.id = "btOnline"; b.title = "Jogadores online"; b.innerHTML = `👥<span id="btOnlineN"></span>`;
+  menuHud.prepend(b); menuHud.parentElement.appendChild(painelOn);
+  b.addEventListener("click", e=>{ e.stopPropagation(); painelOn.hidden = !painelOn.hidden; listaOnline(); });
+}
+document.addEventListener("click", e=>{ if(!painelOn.hidden && !painelOn.contains(e.target) && !e.target.closest("#btOnline")) painelOn.hidden = true; });
+const linhaJog = (nome, nivel, rank, voce) => {
+  const li = document.createElement("li"); if(voce) li.className = "voce";
+  const sel = document.createElement("span"); sel.className = "nv"; sel.style.background = RANK_COR[rank] || RANK_COR.E; sel.textContent = nivel;
+  const n = document.createElement("span"); n.className = "nm"; n.textContent = nome + (voce ? " (você)" : "");
+  const r = document.createElement("span"); r.className = "rk"; r.style.color = RANK_COR[rank] || RANK_COR.E; r.textContent = "Rank " + rank;
+  li.append(sel, n, r); return li;
+};
+function listaOnline(){
+  montarBotao();
+  const nEl = $("btOnlineN"); if(nEl) nEl.textContent = conectado ? jogadores.size + 1 : "";
+  if(painelOn.hidden) return;
+  const p = perfil();
+  painelOn.innerHTML = `<b>👥 Caçadores online</b><p class="sub"></p><ul></ul>`;
+  painelOn.querySelector(".sub").textContent = conectado ? `${jogadores.size + 1} na cidade agora` : (enderecoWS() ? "Conectando à cidade…" : "Modo solo: sem servidor neste endereço.");
+  const ul = painelOn.querySelector("ul");
+  ul.appendChild(linhaJog(p.nome, p.nivel, p.rank, true));
+  [...jogadores.values()].sort((a,b)=>b.nivel - a.nivel).forEach(j=>ul.appendChild(linhaJog(j.nome, j.nivel, j.rank, false)));
+  if(conectado && !jogadores.size){ const v = document.createElement("li"); v.className = "vazio"; v.textContent = "Só você por enquanto. Chame alguém pelo link!"; ul.appendChild(v); }
+}
+setInterval(listaOnline, 1000);
+window.addEventListener("load", listaOnline);
+
 conectar();
 })();

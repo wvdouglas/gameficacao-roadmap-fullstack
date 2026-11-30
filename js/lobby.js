@@ -446,9 +446,10 @@ const clarear = (h,f) => misturar(h, "#ffffff", f), escurecer = (h,f) => mistura
 
 function desenharSprite(c, mapa, ox, oy, pal, espelhar, balanco, jaqueta){
   for(let r=0;r<mapa.length;r++){
-    const linha = mapa[r], desl = r>=26 ? balanco : 0;
+    const linha = mapa[r];
     for(let i=0;i<linha.length;i++){
       const ch = linha[i]; if(ch==="." || !pal[ch]) continue;
+      const desl = r>=26 && "CcLT".includes(ch) ? balanco : 0;   /* só a barra do casaco balança; pernas nunca */
       if(jaqueta && r>=23 && (ch==="C" || ch==="c" || ch==="T")) continue;
       c.fillStyle = pal[ch];
       c.fillRect(ox + (espelhar ? 19-i : i) + desl, oy + r, 1, 1);
@@ -494,7 +495,7 @@ function desenharHeroi(c, x, y, dir, quadro, eq, rank, nome, nivel, t, vis){
     T: cor("armadura") || clarear(casaco,.3), W:V.camisa, w:escurecer(V.camisa,.22),
     P:V.calca, p:escurecer(V.calca,.35), B:bota, b:escurecer(bota,.4), G: cor("luvas") || V.pele
   };
-  const balanco = Math.round(Math.sin(t*(quadro!==undefined && nome ? 6 : 2))*0.6);
+  const balanco = quadro ? 1 : 0;   /* casaco só balança no passo; parado fica imóvel */
   const mapa = dir==="cima" ? SPR_COSTAS : (dir==="esq" || dir==="dir") ? SPR_LADO : SPR_FRENTE;
   const lado = dir==="esq" || dir==="dir", esp = dir==="esq";
   const pm = (x0, y0, w, h, cr) => px(g, esp ? ox + 20 - x0 - w : ox + x0, oy + y0, w, h, cr);
