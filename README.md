@@ -22,7 +22,13 @@ js/dados.js       → CONTEÚDO DO ESTUDO: fases, projetos, sprint, livros, roti
 js/itens.js       → CONTEÚDO DO JOGO: itens de chefe, tabela de loot, presets de aparência
 js/app.js         → lógica da página (abas, checkboxes, progresso, backup)
 js/jogo.js        → motor do jogo (XP, nível, rank, atributos, gráficos, popups)
-js/lobby.js       → quarto em pixel art, personagem, equipamento, drops, missões e penalidade
+js/lobby.js       → quarto em pixel art, personagem, equipamento, drops, loja, missões e penalidade
+js/cidade.js      → cidade dos caçadores (NPCs, Ada, mercador, bancos, café, fonte)
+js/desafios-dados.js → banco de desafios de código por rank (E, D, C, B)
+js/missoes.js     → desafios do dia: editor, testes isolados (Web Worker) e recompensas
+js/hud.js         → HUD estilo MMO (retrato, barras, ícones, minimapa)
+js/online.js      → multiplayer e chat (WebSocket)
+worker/index.js   → servidor no Cloudflare (Durable Object da cidade)
 ```
 
 ## Como atualizar sem mexer no resto
@@ -30,6 +36,7 @@ js/lobby.js       → quarto em pixel art, personagem, equipamento, drops, miss�
 | Quero… | Arquivo |
 |---|---|
 | Adicionar itens/drops novos | `js/itens.js` → incluir uma linha em `LOOT` |
+| Criar desafios de código | `js/desafios-dados.js` → um objeto com `rank`, `fn`, `testes` e `solucao` |
 | Criar um novo visual de personagem | `js/itens.js` → incluir um objeto em `PRESETS` |
 | Adicionar fase, tópico ou projeto | `js/dados.js` |
 | Mudar cores ou layout | `css/estilo.css` |

@@ -25,6 +25,7 @@ hud.innerHTML = `
     <button data-hud="inv" title="Inventário (baú)">🎒</button>
     <button data-hud="equip" title="Equipamento">🛡️</button>
     <button data-hud="missoes" title="Quadro de missões">📜</button>
+    <button data-desafio="lista" title="Desafios de código">💻</button>
     <button data-hud="status" title="Status do Jogador">⚔️</button>
     <button data-hud="sprint" title="Sprint de 30 dias">🌀</button>
     <button data-hud="trilha" title="Trilha completa">🏛️</button>
@@ -96,7 +97,7 @@ function atualizar(){
   /* rastreador de missões do jogo */
   if(window.MISSOES_JOGO){
     const lista = MISSOES_JOGO.hojeLista();
-    $("hudRastreador").innerHTML = `<b>MISSÕES DO DIA</b>` + lista.map(m=>`<div class="${m.feita?"ok":""}"><span>${m.ic}</span><span class="t">${m.txt}</span><em>${m.feita?"✔":m.prog+"/"+m.meta}</em></div>`).join("");
+    $("hudRastreador").innerHTML = `<b data-desafio="lista" title="Abrir desafios">DESAFIOS DO DIA ›</b>` + lista.map(m=>`<div class="${m.feita?"ok":""}" data-desafio="${m.id}" title="Abrir desafio"><span>${m.ic}</span><span class="t">${m.txt}</span><em>${m.feita ? "✔" : m.revelado ? "👁️" : "+"+MISSOES_JOGO.RECOMPENSA.xp+" XP"}</em></div>`).join("");
   }
 }
 window.HUD = {atualizar};

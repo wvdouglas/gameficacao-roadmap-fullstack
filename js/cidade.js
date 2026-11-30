@@ -30,6 +30,9 @@ const POSTES = [[214,124],[266,124],[214,166],[266,166],[100,124],[380,124],[100
 const MERCADOR = {nome:"Mercador Gorim", x:98, y:270, nivel:40,
   vis:{cabelo:"#9a3412", estilo:"capuz", casaco:"#365314", roupa:"longo", camisa:"#fef3c7", calca:"#422006", pele:"#d6a47c", olhos:"#1c1917"}};
 const BARRACA = {x:108, y:254, w:34, h:18};
+/* Ada, a Sábia: entrega os desafios de código (perto da Biblioteca) */
+const ADA = {nome:"Ada, a Sábia", x:300, y:268,
+  vis:{cabelo:"#e9d5ff", estilo:"longo", casaco:"#3b0764", roupa:"longo", camisa:"#f5f3ff", calca:"#1e1b4b", pele:"#f6d5bd", olhos:"#7c3aed"}};
 const BANCOS = [[176,124],[304,124],[176,178],[304,178],[420,124]];
 const SORTES = [
   "A moeda brilha... Um drop Lendário está mais perto do que você imagina.",
@@ -89,7 +92,8 @@ const solidos = () => [
   ...ARVORES.map(([x,y])=>({x:x-4, y:y-4, w:8, h:6})),
   ...BANCOS.map(([x,y])=>({x:x-10, y:y-6, w:20, h:6})),
   {x:BARRACA.x, y:BARRACA.y+6, w:BARRACA.w, h:BARRACA.h-6},
-  {x:MERCADOR.x-4, y:MERCADOR.y-3, w:8, h:4}
+  {x:MERCADOR.x-4, y:MERCADOR.y-3, w:8, h:4},
+  {x:ADA.x-4, y:ADA.y-3, w:8, h:4}
 ];
 function livre(x, y){
   if(x < 6 || x > CW-6 || y < 20 || y > CH-4) return false;
@@ -101,6 +105,7 @@ function alvos(){
     ...PREDIOS.filter(p=>p.acao).map(p=>({tipo:"predio", ref:p, nome:p.nome, acao:p.acao, x:p.porta.x+6, y:p.y+p.h+6})),
     {tipo:"portal", ref:PORTAL, nome:PORTAL.nome, acao:PORTAL.acao, x:PORTAL.x-6, y:PORTAL.y+PORTAL.h/2+8},
     ...BANCOS.map(b=>({tipo:"banco", ref:b, nome:"Banco", acao: eu.sentado===b ? "Levantar" : "Sentar", x:b[0], y:b[1]+(eu.sentado===b ? 0 : 8)})),
+    {tipo:"ada", ref:ADA, nome:ADA.nome, acao:"Desafios de código 💻", x:ADA.x, y:ADA.y-6},
     {tipo:"mercador", ref:MERCADOR, nome:MERCADOR.nome, acao:"Comprar (🪙)", x:MERCADOR.x, y:MERCADOR.y-6},
     {tipo:"fonte", ref:FONTE, nome:"Fonte", acao:"Jogar uma moeda", x:FONTE.x, y:FONTE.y+FONTE.r+6},
     ...NPCS.map(n=>({tipo:"npc", ref:n, nome:n.nome, acao:"Conversar", x:n.x, y:n.y}))
@@ -145,6 +150,7 @@ function interagir(a){
     toast("Banco", "Você sentou no banco. Respire fundo, caçador. 🍃"); return;
   }
   if(a.tipo==="mercador"){ LOBBY_API.abrirLoja(); return; }
+  if(a.tipo==="ada"){ if(window.MISSOES_JOGO) MISSOES_JOGO.abrirLista(); return; }
   if(a.tipo==="fonte"){
     eu.moeda = {t: performance.now()/1000}; ev("fonte");
     setTimeout(()=>popup(`<small>[ FONTE DA PRAÇA ]</small><span class="ic">🪙</span><p>${SORTES[Math.floor(Math.random()*SORTES.length)]}</p>`, "lendario"), 900);
@@ -182,7 +188,9 @@ cv.addEventListener("click", e=>{
   const pr = PREDIOS.find(p=>p.acao && x>=p.x && x<=p.x+p.w && y>=p.y && y<=p.y+p.h);
   const po = x>=PORTAL.x && x<=PORTAL.x+PORTAL.w && y>=PORTAL.y && y<=PORTAL.y+PORTAL.h;
   const merc = (Math.abs(MERCADOR.x-x)<10 && y>MERCADOR.y-34 && y<MERCADOR.y+2) || (x>=BARRACA.x && x<=BARRACA.x+BARRACA.w && y>=BARRACA.y-14 && y<=BARRACA.y+BARRACA.h);
-  if(merc){ acaoPend = {tipo:"mercador", ref:MERCADOR}; alvo = {x:MERCADOR.x-14, y:MERCADOR.y}; }
+  const ada = Math.abs(ADA.x-x)<10 && y>ADA.y-36 && y<ADA.y+2;
+  if(ada){ acaoPend = {tipo:"ada", ref:ADA}; alvo = {x:ADA.x-14, y:ADA.y}; }
+  else if(merc){ acaoPend = {tipo:"mercador", ref:MERCADOR}; alvo = {x:MERCADOR.x-14, y:MERCADOR.y}; }
   else if(npc){ acaoPend = {tipo:"npc", ref:npc}; alvo = {x:npc.x + (eu.x<npc.x?-12:12), y:npc.y}; }
   else if(pr){ acaoPend = alvos().find(a=>a.ref===pr); alvo = {x:acaoPend.x, y:acaoPend.y}; }
   else if(po){ acaoPend = alvos().find(a=>a.tipo==="portal"); alvo = {x:acaoPend.x, y:acaoPend.y}; }
@@ -364,6 +372,7 @@ function quadro(agora){
     ...POSTES.map(([x,y])=>({y, f:()=>desenharPoste(ctx, x, y, noite)})),
     {y:PORTAL.y+PORTAL.h, f:()=>desenharPortal(ctx, t)},
     {y:BARRACA.y+BARRACA.h, f:()=>desenharBarraca(ctx, t)},
+    {y:ADA.y, f:()=>{ LOBBY_API.desenharHeroi(ctx, ADA.x, ADA.y, "baixo", 0, {arma:{r:"lendario", tipo:"grimorio", nome:""}}, "S", ADA.nome, null, t, ADA.vis); ctx.font = "bold 9px 'Segoe UI', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#facc15"; ctx.fillText("!", ADA.x, ADA.y - 52 + Math.sin(t*4)*1.5); }},
     {y:MERCADOR.y, f:()=>LOBBY_API.desenharHeroi(ctx, MERCADOR.x, MERCADOR.y, "dir", 0, {}, "S", MERCADOR.nome, null, t, MERCADOR.vis)},
     ...NPCS.map(n=>({y:n.y, f:()=>LOBBY_API.desenharHeroi(ctx, n.x, n.y, n.dir, n.andando?Math.floor(n.passo)%2:0, n.eq, rankDe(n.nivel), n.nome, null, t, PRESETS[n.p])})),
     ...BANCOS.filter(b=>b!==eu.sentado).map(([x,y])=>({y, f:()=>{ desenharBanco(ctx, x, y); desenharAssento(ctx, x, y); }})),
