@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap Full Stack 2027 — TypeScript + Java + IA</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<div class="topo">
+  <div class="wrap">
+    <h1>🧭 Roadmap Full Stack 2027</h1>
+    <button id="hud" class="hud" title="Abrir o Status do Jogador">Lv <b id="hudNv">1</b> · Rank <b id="hudRank">E</b><span class="hudbar"><i id="hudXp"></i></span></button>
+    <span class="tag n3" id="pctSprint" title="Progresso do Sprint de 30 dias">Dia 0/30</span>
+    <div class="barra" title="Progresso no roadmap completo"><div class="trilho"><i id="barraTotal"></i></div><span class="pct" id="pctTotal">0%</span></div>
+    <div class="botoes">
+      <button id="btAbrir">Expandir tudo</button>
+      <button id="btFechar">Recolher</button>
+      <button id="btTema">🌓 Tema</button>
+      <button id="btPdf">🖨️ Salvar PDF</button>
+      <button id="btExport">⬇️ Backup</button>
+      <button id="btImport">⬆️ Restaurar</button>
+      <button id="btZerar">Zerar</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <nav class="abas" role="tablist">
+    <button class="aba" role="tab" data-aba="lobby">🏠 Lobby<small>seu quarto de caçador</small></button>
+    <button class="aba" role="tab" data-aba="sprint">🚀 Sprint de 30 dias<small>comece por aqui</small></button>
+    <button class="aba" role="tab" data-aba="trilha">🏛️ Trilha completa: base forte<small>depois do sprint, para aprofundar</small></button>
+    <button class="aba" role="tab" data-aba="status">⚔️ Status do Jogador<small>XP, nível, itens e gráficos</small></button>
+  </nav>
+
+  <!-- ===================== ABA 0: LOBBY ===================== -->
+  <section class="painel sys" data-painel="lobby">
+    <div class="sysj lobby-j">
+      <h4>[ Sistema ] Quarto do Caçador</h4>
+      <canvas id="lobby" aria-label="Quarto do caçador em pixel art. Use WASD ou as setas para andar e E para interagir."></canvas>
+      <div class="lobby-ctrl">
+        <span>⌨️ <b>WASD / setas</b> andar · <b>E</b> interagir · 🖱️ clique num objeto para ir até ele</span>
+        <button id="btChuva">🌧️ Chuva: off</button>
+      </div>
+      <div class="lobby-leg">
+        <span>🌀 Portal → Sprint</span><span>📚 Estante → Trilha</span><span>💻 Computador → Status</span>
+        <span>📜 Quadro → Missões</span><span>🧰 Baú → Inventário</span><span>🪟 Janela → Chuva</span>
+      </div>
+    </div>
+    <div class="sys-grid">
+      <div class="sysj" id="painelMissao"><h4>Quadro de missões</h4><div id="missao"></div></div>
+      <div class="sysj" id="painelEquip"><h4>Equipamento</h4><div id="equip"></div></div>
+    </div>
+    <div class="sysj" id="painelVisual"><h4>Aparência do personagem</h4><div id="visual"></div></div>
+    <div class="sysj" id="painelInv"><h4>Inventário (baú)</h4><div class="inv-filtros" id="invFiltros"></div><div id="inv2" class="inv"></div><div id="invDet" class="inv-det"></div></div>
+  </section>
+
+  <!-- ===================== ABA 3: STATUS (GAME) ===================== -->
+  <section class="painel sys" data-painel="status">
+    <div class="sysj alvo">
+      <h4>[ Sistema ] Status</h4>
+      <div class="st-topo">
+        <div class="st-nv"><small>NÍVEL</small><b id="stNv">1</b></div>
+        <div class="st-info">
+          <input id="stNome" maxlength="24" placeholder="Seu nome de caçador" aria-label="Nome do jogador">
+          <div class="st-linha"><span>RANK <b id="stRank" class="rank">E</b></span><span>TÍTULO: <b id="stTitulo"></b></span></div>
+          <div class="st-xp"><i id="stXpBar"></i></div>
+          <div class="st-linha mut"><span id="stXpTxt"></span><span id="stProx"></span></div>
+        </div>
+      </div>
+      <div class="st-cards">
+        <div><small>🔥 SEQUÊNCIA</small><b id="stStreak">0</b><span>dias seguidos</span></div>
+        <div><small>📜 MISSÃO DIÁRIA</small><b id="stDiaria">0/4</b><span>tarefas hoje (+100 XP)</span></div>
+        <div><small>🗝️ MASMORRAS</small><b id="stMasm">0</b><span>fases e projetos concluídos</span></div>
+        <div><small>🎒 ITENS</small><b id="stItens">0</b><span>no inventário</span></div>
+      </div>
+    </div>
+
+    <div class="sys-grid">
+      <div class="sysj"><h4>Atributos</h4><div class="attr-wrap"><div id="radar"></div><ul id="attrs" class="attrs"></ul></div></div>
+      <div class="sysj"><h4>Conclusão</h4><div class="donuts" id="donuts"></div><p class="sys-sub">Sprint de 30 dias</p><div id="heat" class="heat"></div></div>
+    </div>
+
+    <div class="sysj"><h4>Curva de aprendizado — últimos 21 dias</h4><div id="curva"></div><p class="sys-sub">Barras = XP ganho no dia · Linha = XP acumulado</p></div>
+
+    <div class="sysj"><h4>Masmorras (fases e projetos)</h4><div id="masmorras" class="masm"></div></div>
+
+    <div class="sysj"><h4>Inventário</h4><div id="inv" class="inv"></div></div>
+
+    <div class="sysj"><h4>Regras do Sistema</h4>
+      <div class="regras-sys">
+        <div>📘 Tópico de fase <b>+10 XP</b> · tópico "+ fundo" <b>+15 XP</b></div>
+        <div>🛠️ Passo de projeto <b>+20 XP</b></div>
+        <div>🚀 Dia do sprint <b>+100 XP</b> (descanso +50)</div>
+        <div>📆 Semana da trilha <b>+150 XP</b> · livro lido <b>+200 XP</b></div>
+        <div>🗝️ Fase concluída <b>+300 XP + item</b> · projeto concluído <b>+500 XP + item</b></div>
+        <div>📜 Missão diária (5 tópicos + 3 tarefas) <b>+100 XP</b> · semana do sprint completa <b>+300 XP + item</b></div>
+        <div>☠️ Não cumpriu a missão (exceto domingo) = <b>Zona de Penalidade</b>: −50% de XP e sequência zerada até cumprir a missão de penalidade</div>
+        <div>🎲 Cada tópico tem 20–35% de chance de <b>drop</b>; dia do sprint, semana e livro sempre dropam. Raridades: Comum, Raro, Épico, Lendário e Mítico</div>
+        <div>🛡️ Itens equipados somam pontos nos atributos e no Poder de Combate. O companheiro evolui nos níveis 3, 10 e 20</div>
+        <div>🏅 Ranks: E (Lv 1–5) · D (6–10) · C (11–15) · B (16–20) · A (21–25) · S (26+)</div>
+        <div>⚠️ Desmarcar remove o XP. O Sistema não aceita trapaça 😉</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ABA 1: SPRINT ===================== -->
+  <section class="painel" data-painel="sprint">
+  <header class="hero">
+    <h2>Sprint de 30 dias</h2>
+    <p>Este é o mês 1, a 8 h por dia. Cada dia tem um tema, a <b>teoria da manhã</b>, a <b>prática da tarde</b> e uma <b>entrega</b>. Quando precisar de detalhe, o "Onde estudar" aponta a fase e o projeto correspondentes na aba <b>Trilha completa</b>.</p>
+    <p>Cada passo diz o que fazer e o que pesquisar, sem código pronto: quem escreve o código é você. O progresso fica salvo neste navegador.</p>
+  </header>
+
+  <p class="sub">São 26 dias de estudo e 4 de descanso/revisão. Marque o dia só quando a entrega estiver no GitHub.</p>
+  <div class="aviso">⚠️ <b>Seja realista:</b> em 30 dias você sai com <b>base funcional e portfólio no ar</b>, não com domínio. Por isso cada dia cobre o <b>núcleo</b> de um tema e os projetos são feitos em <b>versão MVP</b>. Se um dia estourar, não emende madrugada: corte o escopo do projeto e siga o cronograma. O que ficou para trás entra na trilha completa.</div>
+  <div id="sprint"></div>
+
+  <h3 class="secao">⏰ Rotina de 8 horas</h3>
+  <p class="sub">É o modelo para todo dia de estudo. Use blocos de 50 min de foco com 10 min de pausa (Pomodoro longo).</p>
+  <div class="rotina" id="rotina"></div>
+  <div class="regras">
+    <div>📅 <b>6 dias por semana.</b> O 7º é de descanso de verdade. Descansar faz parte de aprender: é dormindo que a memória se consolida.</div>
+    <div>🔁 <b>1 dia leve a cada 5–6:</b> revisão dos flashcards, refazer exercícios que você errou e arrumar os READMEs.</div>
+    <div>✅ <b>Critério para avançar:</b> só marque um tópico se consegue explicar em voz alta sem consultar nada e já usou na prática.</div>
+    <div>🚦 <b>Se terminou antes, avance.</b> Se atrasou mais de 2 dias numa fase, corte os itens "+ fundo" e volte neles depois.</div>
+  </div>
+
+  <div class="dica">➡️ Terminou o sprint? Vá para a aba <a href="#trilha" data-ir="trilha"><b>Trilha completa: base forte</b></a> e refaça tudo em profundidade, na mesma rotina de 8 h.</div>
+  </section>
+
+  <!-- ===================== ABA 2: TRILHA COMPLETA ===================== -->
+  <section class="painel" data-painel="trilha">
+  <header class="hero">
+    <h2>Trilha completa: base forte</h2>
+    <p>O objetivo aqui não é só fazer funcionar: é <b>entender por que funciona</b>. Você vai refazer o caminho do sprint descendo um nível: como o computador e a rede funcionam, algoritmos, a linguagem a fundo, arquitetura, testes, infraestrutura e IA. É o que forma um programador completo, e não só alguém que conhece um framework.</p>
+    <p>São cerca de <b>22 semanas a 8 h por dia</b>. Cada fase mostra quantos dias leva e quantos tópicos fechar por dia. Os itens <span class="tag mais">+ fundo</span> são o aprofundamento que ficou de fora do sprint.</p>
+  </header>
+
+  <h3 class="secao">🧠 O que faz um excelente programador</h3>
+  <p class="sub">São os princípios que valem para todas as fases. Releia no começo de cada semana.</p>
+  <div class="regras" id="principios"></div>
+
+  <h3 class="secao">A stack</h3>
+  <p class="sub">A stack principal é toda em TypeScript. O Java/Spring entra como a "cartada" extra do portfólio, e a IA aparece em todas as camadas.</p>
+  <div class="stack" id="stack"></div>
+
+  <h3 class="secao">📆 Cronograma semana a semana</h3>
+  <p class="sub">Siga na ordem e marque cada semana ao terminar. A rotina de 8 h é a mesma da aba Sprint.</p>
+  <div class="tempo" id="tempo"></div>
+
+  <h3 class="secao">📚 Fases de estudo</h3>
+  <p class="sub">Clique em uma fase para abrir. Cada tópico traz palavras-chave para pesquisar, e no fim de cada fase há os links oficiais.</p>
+  <div id="fases"></div>
+
+  <h3 class="secao">🛠️ Projetos por nível</h3>
+  <p class="sub">Cada projeto vira um repositório no GitHub com README caprichado. Os do nível 3 se conectam e formam o projeto principal do portfólio.</p>
+  <div class="dica">💡 <b>Regra de ouro:</b> trave em um passo por no máximo 1 hora. Passou disso, pesquise o erro exato, leia a documentação oficial e só então peça ajuda (para a IA ou em comunidade). Peça explicação, não código pronto.</div>
+  <div id="projetos"></div>
+
+  <h3 class="secao">📖 Leituras clássicas</h3>
+  <p class="sub">São os livros que formam a base de quem é muito bom. Leia 20 a 30 min por dia, em paralelo às fases: um por vez, na ordem.</p>
+  <details class="bloco" data-g="livros">
+    <summary><span class="titulo">Biblioteca do programador completo<small>dos fundamentos à arquitetura</small></span><span class="mini" data-mini="livros"></span></summary>
+    <div class="corpo" id="livros"></div>
+  </details>
+  </section>
+
+  <footer>
+    Feito para estudo pessoal. O progresso fica salvo no localStorage deste navegador: use "Backup" para guardar um arquivo e "Restaurar" em outro PC.<br>
+    Para gerar o PDF, clique em "Salvar PDF" e escolha "Salvar como PDF" no destino da impressão.
+  </footer>
+</div>
+
+<input type="file" id="arqImport" accept="application/json" hidden>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="overlay" role="dialog" aria-modal="true"></div>
+<script src="js/dados.js"></script>
+<script src="js/itens.js"></script>
+<script src="js/app.js"></script>
+<script src="js/jogo.js"></script>
+<script src="js/lobby.js"></script>
+
+
+
+
+</body>
+</html>
