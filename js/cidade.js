@@ -257,11 +257,12 @@ function desenharPredio(c, p, noite){
   /* porta */
   px(c, p.porta.x, p.porta.y, p.porta.w, p.porta.h, "#5a3a26"); px(c, p.porta.x+1, p.porta.y+1, p.porta.w-2, p.porta.h-1, "#7a4b2a");
   px(c, p.porta.x+p.porta.w-4, p.porta.y+7, 1, 1, "#f5b82e");
-  if(p.grande){ px(c, tx+p.w/2-14, ty+alt+2, 28, 6, "#1e3a8a"); c.font = "bold 4px 'Segoe UI', sans-serif"; c.textAlign = "center"; c.fillStyle = "#facc15"; c.fillText("GUILDA", tx+p.w/2, ty+alt+6.5); }
-  if(p.id!=="deco1" && p.id!=="deco2" && !p.grande){
-    c.font = "bold 4px 'Segoe UI', sans-serif"; c.textAlign = "center";
-    const w = c.measureText(p.nome).width + 4;
-    px(c, tx+p.w/2-w/2, ty+alt+1, w, 6, "rgba(20,14,30,.75)"); c.fillStyle = "#fde68a"; c.fillText(p.nome, tx+p.w/2, ty+alt+5.4);
+  if(p.id!=="deco1" && p.id!=="deco2"){
+    const txt = p.grande ? "GUILDA" : p.nome;
+    c.font = "bold 7px 'Segoe UI', sans-serif"; c.textAlign = "center";
+    const w = c.measureText(txt).width + 6;
+    px(c, tx+p.w/2-w/2, ty+alt+1, w, 9.5, p.grande ? "#1e3a8a" : "rgba(20,14,30,.8)");
+    c.fillStyle = p.grande ? "#facc15" : "#fde68a"; c.fillText(txt, tx+p.w/2, ty+alt+8.4);
   }
 }
 function escurecerHex(h){ const n = parseInt(h.slice(1),16); const f = v=>Math.round(v*0.7); return "#"+((1<<24)+(f(n>>16&255)<<16)+(f(n>>8&255)<<8)+f(n&255)).toString(16).slice(1); }
@@ -317,22 +318,29 @@ function desenharBarraca(c, t){
   c.font = "6px 'Segoe UI Emoji', sans-serif"; c.textAlign = "center";
   ["🧣","🏮","🎁","⚔️"].forEach((e,i)=>c.fillText(e, x+5+i*8, y+6 + Math.sin(t*2+i)*.4));
 }
+/* etiqueta do HUD (canto da tela); devolve onde ela termina */
+function chip(c, txt, x, cor, lado){
+  c.font = "bold 7.5px 'Segoe UI', sans-serif"; c.textAlign = "left";
+  const w = c.measureText(txt).width + 10, x0 = lado==="direita" ? x - w : x;
+  px(c, x0, 4, w, 12, "rgba(6,11,26,.85)"); c.fillStyle = cor; c.fillText(txt, x0+5, 12.6);
+  return x0 + w;
+}
 function balao(c, x, y, txt){
-  c.font = "4px 'Segoe UI', sans-serif"; c.textAlign = "center";
-  const max = 90, palavras = txt.split(" "), linhas = []; let l = "";
+  c.font = "7px 'Segoe UI', sans-serif"; c.textAlign = "center";
+  const max = 140, palavras = txt.split(" "), linhas = []; let l = "";
   palavras.forEach(p=>{ const tst = l ? l+" "+p : p; if(c.measureText(tst).width > max){ linhas.push(l); l = p; } else l = tst; }); linhas.push(l);
-  const w = Math.min(max, Math.max(...linhas.map(s=>c.measureText(s).width))) + 8, h = linhas.length*5 + 4;
+  const w = Math.min(max, Math.max(...linhas.map(s=>c.measureText(s).width))) + 10, h = linhas.length*8.5 + 5;
   const bx = Math.max(2, Math.min(CW-w-2, x-w/2)), by = Math.max(2, y-h);
-  px(c, bx, by, w, h, "rgba(250,250,255,.95)"); px(c, x-1.5, by+h, 3, 2, "rgba(250,250,255,.95)");
-  c.fillStyle = "#1b1830"; linhas.forEach((s,i)=>c.fillText(s, bx+w/2, by+5.5+i*5));
+  px(c, bx, by, w, h, "rgba(250,250,255,.96)"); px(c, x-2, by+h, 4, 3, "rgba(250,250,255,.96)");
+  c.fillStyle = "#1b1830"; linhas.forEach((s,i)=>c.fillText(s, bx+w/2, by+8.5+i*8.5));
 }
 function dica(c, a){
   if(!a) return;
   const txt = `[E] ${a.nome} · ${a.acao}`;
-  c.font = "bold 5px 'Segoe UI', sans-serif"; c.textAlign = "center";
-  const w = c.measureText(txt).width + 8, x = Math.max(w/2+2, Math.min(CW-w/2-2, eu.x)), y = Math.min(CH-6, eu.y+12);
-  px(c, x-w/2, y-6, w, 9, "rgba(6,11,26,.88)"); c.strokeStyle = "#2fa8ff"; c.lineWidth = .5; c.strokeRect(x-w/2+.25, y-5.75, w-.5, 8.5);
-  c.fillStyle = "#d6ecff"; c.fillText(txt, x, y+.6);
+  c.font = "bold 8px 'Segoe UI', sans-serif"; c.textAlign = "center";
+  const w = c.measureText(txt).width + 12, x = Math.max(w/2+2, Math.min(CW-w/2-2, eu.x)), y = Math.min(CH-8, eu.y+15);
+  px(c, x-w/2, y-9, w, 13, "rgba(6,11,26,.9)"); c.strokeStyle = "#2fa8ff"; c.lineWidth = .6; c.strokeRect(x-w/2+.3, y-8.7, w-.6, 12.4);
+  c.fillStyle = "#d6ecff"; c.fillText(txt, x, y);
 }
 
 function quadro(agora){
@@ -351,8 +359,8 @@ function quadro(agora){
     ...POSTES.map(([x,y])=>({y, f:()=>desenharPoste(ctx, x, y, noite)})),
     {y:PORTAL.y+PORTAL.h, f:()=>desenharPortal(ctx, t)},
     {y:BARRACA.y+BARRACA.h, f:()=>desenharBarraca(ctx, t)},
-    {y:MERCADOR.y, f:()=>LOBBY_API.desenharHeroi(ctx, MERCADOR.x, MERCADOR.y, "dir", 0, {}, "S", MERCADOR.nome, MERCADOR.nivel, t, MERCADOR.vis)},
-    ...NPCS.map(n=>({y:n.y, f:()=>LOBBY_API.desenharHeroi(ctx, n.x, n.y, n.dir, n.andando?Math.floor(n.passo)%2:0, n.eq, rankDe(n.nivel), n.nome, n.nivel, t, PRESETS[n.p])})),
+    {y:MERCADOR.y, f:()=>LOBBY_API.desenharHeroi(ctx, MERCADOR.x, MERCADOR.y, "dir", 0, {}, "S", MERCADOR.nome, null, t, MERCADOR.vis)},
+    ...NPCS.map(n=>({y:n.y, f:()=>LOBBY_API.desenharHeroi(ctx, n.x, n.y, n.dir, n.andando?Math.floor(n.passo)%2:0, n.eq, rankDe(n.nivel), n.nome, null, t, PRESETS[n.p])})),
     ...BANCOS.filter(b=>b!==eu.sentado).map(([x,y])=>({y, f:()=>{ desenharBanco(ctx, x, y); desenharAssento(ctx, x, y); }})),
     ...(window.ONLINE ? ONLINE.entidades(ctx, t) : []),
     {y:pet.y, f:()=>LOBBY_API.desenharPet(ctx, pet.x, pet.y, st ? st.j.nivel : 1, t)},
@@ -377,16 +385,13 @@ function quadro(agora){
     if(f >= 1){ eu.moeda = null; }
     else { const mx = eu.x + (FONTE.x-eu.x)*f, my = eu.y-20 + (FONTE.y-eu.y+20)*f - Math.sin(f*Math.PI)*24; px(ctx, mx-1, my-1, 2.5, 2.5, "#facc15"); }
   }
-  NPCS.forEach(n=>{ if(n.falaAte > t && n.fala) balao(ctx, n.x, n.y-44, n.fala); });
+  NPCS.forEach(n=>{ if(n.falaAte > t && n.fala) balao(ctx, n.x, n.y-50, n.fala); });
   if(window.ONLINE) ONLINE.baloes(ctx, t, balao);
-  ctx.font = "bold 5px 'Segoe UI', sans-serif"; ctx.textAlign = "right";
-  px(ctx, CW-50, 4, 46, 9, "rgba(6,11,26,.8)"); ctx.fillStyle = "#facc15"; ctx.fillText(`🪙 ${LOBBY_API.moedas()}`, CW-7, 10.3);
-  if(Math.floor(t/7)%3===0 && !eu.sentado) balao(ctx, MERCADOR.x, MERCADOR.y-44, "Itens raros! Baú misterioso! Aceito moedas!");
+  chip(ctx, `🪙 ${LOBBY_API.moedas()}`, CW-4, "#facc15", "direita");
+  if(Math.floor(t/7)%3===0 && !eu.sentado) balao(ctx, MERCADOR.x, MERCADOR.y-50, "Itens raros! Baú misterioso! Aceito moedas!");
   const cm = cafeinado();
-  if(cm){ ctx.font = "bold 5px 'Segoe UI', sans-serif"; ctx.textAlign = "left"; px(ctx, 78, 4, 66, 9, "rgba(6,11,26,.8)"); ctx.fillStyle = "#fbbf24"; ctx.fillText(`☕ Cafeinado · ${cm} min`, 81, 10.3); }
-  /* contador "online" (por enquanto, NPCs) */
-  ctx.font = "bold 5px 'Segoe UI', sans-serif"; ctx.textAlign = "left";
-  px(ctx, 4, 4, 70, 9, "rgba(6,11,26,.8)"); ctx.fillStyle = window.ONLINE && ONLINE.conectado ? "#4ade80" : "#9fb6d6"; ctx.fillText(window.ONLINE && ONLINE.conectado ? `● ${ONLINE.total()} online + ${NPCS.length} NPCs` : `● ${NPCS.length} NPCs · modo solo`, 7, 10.3);
+  const xOn = chip(ctx, window.ONLINE && ONLINE.conectado ? `● ${ONLINE.total()} online` : `● modo solo`, 4, window.ONLINE && ONLINE.conectado ? "#4ade80" : "#9fb6d6");
+  if(cm) chip(ctx, `☕ Cafeinado · ${cm} min`, xOn + 4, "#fbbf24");
   dica(ctx, maisPerto());
 }
 requestAnimationFrame(quadro);

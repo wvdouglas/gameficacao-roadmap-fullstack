@@ -540,12 +540,30 @@ function desenharHeroi(c, x, y, dir, quadro, eq, rank, nome, nivel, t, vis){
     c.globalAlpha = 1;
   }
   /* nome */
-  if(nome){
-    c.font = "bold 4.5px 'Segoe UI', sans-serif"; c.textAlign = "center";
-    const txt = `Lv ${nivel} ${nome}`, w = c.measureText(txt).width + 4;
-    c.fillStyle = "rgba(4,10,26,.78)"; c.fillRect(x-w/2, oy-9, w, 6);
-    c.fillStyle = eq.titulo ? RCOR[eq.titulo.r] : "#d6ecff"; c.fillText(txt, x, oy-4.6);
+  if(nome) etiqueta(c, x, oy, nome, nivel, rank, eq.titulo ? RCOR[eq.titulo.r] : "#eaf4ff");
+}
+
+/* nome acima da cabeça: NPC = só o nick · jogador = emblema de nível na cor do rank + nick */
+const RANK_COR = {E:"#94a3b8", D:"#22c55e", C:"#3b82f6", B:"#a855f7", A:"#f97316", S:"#ef4444"};
+function etiqueta(c, x, oy, nome, nivel, rank, corNome){
+  const fs = c.canvas.width >= 1400 ? 8 : 6.5;          /* a cidade é mais reduzida na tela que o quarto */
+  c.font = `bold ${fs}px 'Segoe UI', sans-serif`; c.textAlign = "left";
+  const wn = c.measureText(nome).width, h = fs + 4, y0 = oy - h - 3;
+  const temNivel = nivel != null, eb = temNivel ? h + 2 : 0;
+  c.font = `bold ${fs*0.82}px 'Segoe UI', sans-serif`;
+  const wl = temNivel ? Math.max(h, c.measureText(String(nivel)).width + 5) : 0;
+  const w = wn + 8 + (temNivel ? wl + 2 : 0), x0 = x - w/2;
+  c.fillStyle = "rgba(4,10,26,.82)"; c.fillRect(x0, y0, w, h);
+  if(temNivel){
+    const cr = RANK_COR[rank] || RANK_COR.E;
+    /* emblema em forma de escudo com o número do nível */
+    c.fillStyle = cr; c.fillRect(x0, y0, wl, h);
+    c.beginPath(); c.moveTo(x0, y0+h); c.lineTo(x0+wl/2, y0+h+2.5); c.lineTo(x0+wl, y0+h); c.fill();
+    c.fillStyle = "rgba(255,255,255,.28)"; c.fillRect(x0, y0, wl, 1);
+    c.fillStyle = "#fff"; c.textAlign = "center"; c.fillText(String(nivel), x0 + wl/2, y0 + h - 2.6);
   }
+  c.font = `bold ${fs}px 'Segoe UI', sans-serif`; c.textAlign = "left";
+  c.fillStyle = corNome; c.fillText(nome, x0 + (temNivel ? wl + 5 : 4), y0 + h - 2.5);
 }
 
 function desenharPet(c, x, y, nivel, t){
@@ -579,7 +597,7 @@ function desenharPet(c, x, y, nivel, t){
     px(c, x-2, y-7+bob, 1, 1, "#facc15"); px(c, x+1, y-7+bob, 1, 1, "#facc15");
     px(c, x+5, y-3+bob, 4, 1, "#7a5cff");
   }
-  c.font = "3px 'Segoe UI', sans-serif"; c.textAlign = "center"; c.fillStyle = "#9fd6ff";
+  c.font = `bold ${c.canvas.width >= 1400 ? 6 : 4.8}px 'Segoe UI', sans-serif`; c.textAlign = "center"; c.fillStyle = "#9fd6ff";
   c.fillText(nome, x, y+4);
 }
 
@@ -791,11 +809,11 @@ function desenharLuz(c, t, st){
 function desenharDica(c, o){
   if(!o) return;
   const txt = `[E] ${o.nome} · ${o.acao}`;
-  c.font = "bold 5px 'Segoe UI', sans-serif"; c.textAlign = "center";
-  const w = c.measureText(txt).width + 8, x = Math.max(w/2+2, Math.min(LW-w/2-2, o.r.x+o.r.w/2)), y = Math.min(LH-10, o.r.y+o.r.h+10);
-  c.fillStyle = "rgba(6,11,26,.88)"; c.fillRect(x-w/2, y-6, w, 9);
-  c.strokeStyle = "#2fa8ff"; c.lineWidth = .5; c.strokeRect(x-w/2+.25, y-5.75, w-.5, 8.5);
-  c.fillStyle = "#d6ecff"; c.fillText(txt, x, y+0.6);
+  c.font = "bold 6.5px 'Segoe UI', sans-serif"; c.textAlign = "center";
+  const w = c.measureText(txt).width + 10, x = Math.max(w/2+2, Math.min(LW-w/2-2, o.r.x+o.r.w/2)), y = Math.min(LH-8, o.r.y+o.r.h+12);
+  c.fillStyle = "rgba(6,11,26,.9)"; c.fillRect(x-w/2, y-7.5, w, 11);
+  c.strokeStyle = "#2fa8ff"; c.lineWidth = .5; c.strokeRect(x-w/2+.25, y-7.25, w-.5, 10.5);
+  c.fillStyle = "#d6ecff"; c.fillText(txt, x, y+.4);
 }
 
 function quadroLobby(agora){
@@ -813,9 +831,9 @@ function quadroLobby(agora){
   ents.forEach(e=>e.f());
   desenharLuz(ctx, t, st);
   if(st && st.pen){
-    ctx.font = "bold 6px 'Segoe UI', sans-serif"; ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(40,0,8,.85)"; ctx.fillRect(90, 58, 140, 11);
-    ctx.fillStyle = "#ff5c7a"; ctx.fillText("⚠ ZONA DE PENALIDADE ATIVA", 160, 65.5);
+    ctx.font = "bold 8px 'Segoe UI', sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(40,0,8,.88)"; ctx.fillRect(70, 56, 180, 14);
+    ctx.fillStyle = "#ff5c7a"; ctx.fillText("⚠ ZONA DE PENALIDADE ATIVA", 160, 66);
   }
   desenharDica(ctx, maisPerto());
 }

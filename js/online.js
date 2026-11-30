@@ -96,6 +96,20 @@ if(form) form.addEventListener("submit", e=>{
 });
 setInterval(()=>{ const c = $("chatBox"); if(c) c.hidden = window.CENA !== "cidade"; }, 300);
 
+/* minimizar o chat (a escolha fica salva) + contador de mensagens novas */
+const MIN_KEY = CHAVE + "-chatmin";
+let naoLidas = 0;
+function aplicarMin(min){
+  const c = $("chatBox"), b = $("chatMin"); if(!c || !b) return;
+  c.classList.toggle("min", min); b.textContent = min ? (naoLidas ? `+ ${naoLidas}` : "+") : "–";
+  b.title = min ? "Abrir o chat" : "Minimizar o chat";
+  if(!min){ naoLidas = 0; const l = $("chatLog"); if(l) l.scrollTop = l.scrollHeight; }
+}
+$("chatMin") && ($("chatMin").onclick = ()=>{ const min = !$("chatBox").classList.contains("min"); ls.set(MIN_KEY, min ? "1" : ""); aplicarMin(min); });
+aplicarMin(!!ls.get(MIN_KEY));
+const _log = log;
+log = function(nome, txt){ _log(nome, txt); if(nome && $("chatBox").classList.contains("min")){ naoLidas++; aplicarMin(true); } };
+
 /* ---------- desenho dos outros jogadores (chamado pela cidade) ---------- */
 window.ONLINE = {
   get conectado(){ return conectado; },
@@ -110,8 +124,8 @@ window.ONLINE = {
     return lista;
   },
   baloes(ctx, t, balao){
-    jogadores.forEach(j=>{ if(j.falaAte > t) balao(ctx, j.x, j.y-44, j.fala); });
-    const e = window.CIDADE_API.eu; if(e.falaAte > t) balao(ctx, e.x, e.y-44, e.fala);
+    jogadores.forEach(j=>{ if(j.falaAte > t) balao(ctx, j.x, j.y-50, j.fala); });
+    const e = window.CIDADE_API.eu; if(e.falaAte > t) balao(ctx, e.x, e.y-50, e.fala);
   }
 };
 conectar();

@@ -39,12 +39,14 @@
     <div class="sysj lobby-j">
       <h4 id="tituloCena">[ Sistema ] Quarto do Caçador</h4>
       <div class="cenas"><button data-cena="quarto" class="on">🏠 Quarto</button><button data-cena="cidade">🏘️ Cidade</button></div>
+      <div class="tela-jogo">
       <canvas id="cidade" hidden aria-label="Cidade dos caçadores em pixel art. WASD ou setas para andar, E para interagir."></canvas>
       <canvas id="lobby" aria-label="Quarto do caçador em pixel art. Use WASD ou as setas para andar e E para interagir."></canvas>
       <div id="chatBox" class="chat" hidden>
-        <div class="chat-topo"><span id="onlineStatus">⚪ Modo solo</span></div>
+        <div class="chat-topo"><span id="onlineStatus">⚪ Modo solo</span><button id="chatMin" type="button" title="Minimizar o chat" aria-label="Minimizar o chat">–</button></div>
         <div id="chatLog" class="chat-log" aria-live="polite"></div>
         <form id="chatForm" class="chat-form"><input id="chatTxt" maxlength="120" placeholder="Digite para conversar com a cidade…" autocomplete="off"><button>Enviar</button></form>
+      </div>
       </div>
       <div class="lobby-ctrl">
         <span>⌨️ <b>WASD / setas</b> andar · <b>E</b> interagir · 🖱️ clique num objeto para ir até ele</span>
