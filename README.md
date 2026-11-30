@@ -1,5 +1,7 @@
 # 🧭 Roadmap Full Stack 2027 — o jogo
 
+#LINK : https://cidade-dos-cacadores.cidade-dos-cacadores.workers.dev/#lobby
+
 Roadmap de estudos **TypeScript + Java/Spring + IA** transformado em RPG: cada tópico concluído dá XP, os drops têm raridade (Comum → Mítico), os itens podem ser equipados no personagem e, se a missão diária não for cumprida, você vai para a **Zona de Penalidade**.
 
 Site 100% estático (HTML, CSS e JS puro), sem build e sem dependências. O progresso fica salvo no `localStorage` do navegador, e o botão **Backup** gera um arquivo para levar a outro PC.
